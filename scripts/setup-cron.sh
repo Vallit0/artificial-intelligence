@@ -7,8 +7,9 @@
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-DEPLOY_SCRIPT="$REPO_DIR/deploy.sh"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+DEPLOY_SCRIPT="$SCRIPT_DIR/deploy.sh"
 INTERVAL="${1:-2}"  # Default: every 2 minutes
 
 # Make deploy script executable

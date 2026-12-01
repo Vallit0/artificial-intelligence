@@ -6,6 +6,9 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
 DOMAIN="centro-de-negocios.org"
 EMAIL="${1:-admin@centro-de-negocios.org}"
 

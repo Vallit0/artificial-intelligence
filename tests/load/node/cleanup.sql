@@ -2,7 +2,7 @@
 -- Doble condición: email pattern + first_name='STRESSTEST'.
 --
 -- Ejecutar dentro del contenedor de DB:
---   docker exec -i artificial-intelligence-db-1 psql -U senoriales -d senoriales < stress/cleanup.sql
+--   docker exec -i artificial-intelligence-db-1 psql -U senoriales -d senoriales < tests/load/node/cleanup.sql
 
 BEGIN;
 

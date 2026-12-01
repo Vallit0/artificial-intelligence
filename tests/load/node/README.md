@@ -37,16 +37,16 @@ $env:STRESS_ADMIN_EMAIL = "admin@gmail.com"
 $env:STRESS_ADMIN_PASSWORD = "admin"
 
 # Run completo con defaults (200 single + 2x50 bulk, 60s read-storm, conc=20)
-node stress/stress.mjs
+node tests/load/node/stress.mjs
 
 # Customización
-node stress/stress.mjs --users=100 --bulk=25 --bulks=2 --read-secs=30 --concurrency=10
+node tests/load/node/stress.mjs --users=100 --bulk=25 --bulks=2 --read-secs=30 --concurrency=10
 
 # Sin cleanup automático (deja los users para inspección manual)
-node stress/stress.mjs --no-cleanup
+node tests/load/node/stress.mjs --no-cleanup
 
 # Dry run (sólo imprime config, no manda requests)
-node stress/stress.mjs --dry-run
+node tests/load/node/stress.mjs --dry-run
 ```
 
 ## Cleanup manual
@@ -55,14 +55,14 @@ Si el cleanup automático falla, hay dos caminos:
 
 ```powershell
 # 1. Por API (preferido — usa las cascadas de Prisma)
-node stress/cleanup.mjs --dry-run   # ver qué borraría
-node stress/cleanup.mjs              # borrar
+node tests/load/node/cleanup.mjs --dry-run   # ver qué borraría
+node tests/load/node/cleanup.mjs              # borrar
 ```
 
 ```bash
 # 2. Por SQL directo en la VM (fallback)
 docker exec -i artificial-intelligence-db-1 psql -U senoriales -d senoriales \
-  < stress/cleanup.sql
+  < tests/load/node/cleanup.sql
 ```
 
 ## Endpoints cubiertos
@@ -81,4 +81,4 @@ docker exec -i artificial-intelligence-db-1 psql -U senoriales -d senoriales \
 
 ## Output
 
-Stdout muestra tabla de percentiles por endpoint al final. Reporte JSON completo en `stress/reports/stress-<runId>.json`.
+Stdout muestra tabla de percentiles por endpoint al final. Reporte JSON completo en `tests/load/node/reports/stress-<runId>.json`.

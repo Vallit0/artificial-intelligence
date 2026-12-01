@@ -6,7 +6,8 @@
 
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BRANCH="develop"
 LOG_FILE="$REPO_DIR/deploy.log"
 COMPOSE_FILE="$REPO_DIR/docker-compose.yml"

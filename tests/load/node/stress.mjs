@@ -7,9 +7,9 @@
 //   STRESS_BASE_URL=https://centro-de-negocios.org \
 //   STRESS_ADMIN_EMAIL=admin@gmail.com \
 //   STRESS_ADMIN_PASSWORD='admin' \
-//   node stress/stress.mjs [--users=200] [--bulk=50] [--read-secs=60] [--concurrency=20] [--no-cleanup]
+//   node tests/load/node/stress.mjs [--users=200] [--bulk=50] [--read-secs=60] [--concurrency=20] [--no-cleanup]
 //
-// Salida: stdout + stress/reports/stress-<runId>.json
+// Salida: stdout + tests/load/node/reports/stress-<runId>.json
 
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -404,7 +404,7 @@ console.log(`\nReporte guardado en: ${reportPath}`);
 
 if (cleanupReport.failed > 0) {
   console.log(`\n⚠️  Quedaron ${cleanupReport.failed} usuarios sin borrar. Corré:`);
-  console.log(`   node stress/cleanup.mjs (limpia por patrón)`);
-  console.log(`   o ejecutá stress/cleanup.sql en la DB`);
+  console.log(`   node tests/load/node/cleanup.mjs (limpia por patrón)`);
+  console.log(`   o ejecutá tests/load/node/cleanup.sql en la DB`);
   process.exit(1);
 }

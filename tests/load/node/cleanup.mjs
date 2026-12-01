@@ -6,7 +6,7 @@
 //   STRESS_BASE_URL=https://centro-de-negocios.org \
 //   STRESS_ADMIN_EMAIL=admin@gmail.com \
 //   STRESS_ADMIN_PASSWORD='admin' \
-//   node stress/cleanup.mjs [--dry-run]
+//   node tests/load/node/cleanup.mjs [--dry-run]
 
 const BASE_URL = (process.env.STRESS_BASE_URL || 'https://centro-de-negocios.org').replace(/\/$/, '');
 const ADMIN_EMAIL = process.env.STRESS_ADMIN_EMAIL;
