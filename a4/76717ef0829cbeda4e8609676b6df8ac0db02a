@@ -1,0 +1,22 @@
+public/torneo-2026/clay/LICENSE.txt
+  s_88157a1d44c732::t_1c82957df273d3 1-3
+src/pages/Wrapped.tsx
+  s_88157a1d44c732::t_33dcf42506da20 41-53,132-160,175,180-181,197,306,321,332,341,355,375,385,440,451,463,480,498,522,538,549-597,652,655-656,658-665,749-751,796,799,814,823,833,902,910,919
+  s_88157a1d44c732::t_dc883a9ea2a386 653-654
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a476717ef0829cbeda4e8609676b6df8ac0db02a",
+  "prompts": {},
+  "sessions": {
+    "s_88157a1d44c732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9827104-4262-48e3-9feb-9b5961767dfe",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
