@@ -131,13 +131,13 @@ function Blobs({ a = "bg-primary", b = "bg-turquoise" }: { a?: string; b?: strin
 function Slide({ children, active, label, className, blobs, hint = "Desliza hacia abajo", center }: React.PropsWithChildren<{ active: boolean; label: string; className?: string; blobs?: [string, string]; hint?: string | false; center?: boolean }>) {
   const reduced = useReducedMotion();
   return (
-    <section aria-label={label} className={cn("relative h-full overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col px-5 bg-card", className)} style={{ paddingTop: 72, paddingBottom: 84 }}>
+    <section aria-label={label} className={cn("relative flex-1 overflow-hidden flex flex-col px-5 bg-card", className)} style={{ paddingTop: 72, paddingBottom: 84 }}>
       {blobs && <Blobs a={blobs[0]} b={blobs[1]} />}
       <motion.div variants={stagger()} initial={STILL ? "show" : "hidden"} animate={active || STILL ? "show" : "hidden"} className={cn("relative z-10 my-auto flex flex-col gap-4", center && "items-center text-center")}>
         {children}
       </motion.div>
       {hint && (
-        <div className="sticky bottom-0 -mb-[84px] translate-y-[66px] z-10 text-center text-[11px] uppercase tracking-[0.14em] text-muted-foreground pointer-events-none">
+        <div className="absolute left-0 right-0 z-10 text-center text-[11px] uppercase tracking-[0.14em] text-muted-foreground pointer-events-none" style={{ bottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
           {hint}
           <motion.div animate={reduced ? undefined : { y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}><ChevronDown className="w-4 h-4 mx-auto mt-0.5" /></motion.div>
         </div>
@@ -513,33 +513,39 @@ export default function Wrapped() {
   }, [muted]);
 
   /* ---- pantalla activa ---- */
-  useEffect(() => {
+  const sectionsOf = (deck: HTMLElement) => Array.from(deck.querySelectorAll<HTMLElement>("[data-slide]"));
+  const scrollToSlide = useCallback((n: number, smooth: boolean) => {
     const deck = deckRef.current;
-    if (!deck || startSlide === 0) return;
-    deck.scrollTo({ top: Math.min(startSlide, slideCount - 1) * deck.clientHeight, behavior: "auto" });
-  }, [startSlide, slideCount]);
+    if (!deck) return;
+    const target = sectionsOf(deck)[Math.max(0, Math.min(slideCount - 1, n))];
+    if (target) deck.scrollTo({ top: target.offsetTop, behavior: smooth ? "smooth" : "auto" });
+  }, [slideCount]);
 
+  useEffect(() => {
+    if (startSlide > 0) scrollToSlide(startSlide, false);
+  }, [startSlide, scrollToSlide]);
+
+  // Pantalla activa = la que ocupa el centro del deck. Se calcula por scroll (no con
+  // IntersectionObserver) para que funcione también si una pantalla es más alta que el deck.
   useEffect(() => {
     const deck = deckRef.current;
     if (!deck) return;
-    const sections = Array.from(deck.querySelectorAll<HTMLElement>("[data-slide]"));
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.intersectionRatio > 0.6) setActive(Number((e.target as HTMLElement).dataset.slide));
-      });
-    }, { root: deck, threshold: [0.6] });
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const center = deck.scrollTop + deck.clientHeight / 2;
+      const sections = sectionsOf(deck);
+      const hit = sections.find((s) => center >= s.offsetTop && center < s.offsetTop + s.offsetHeight) ?? sections[sections.length - 1];
+      if (hit) setActive(Number(hit.dataset.slide));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    deck.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+    return () => { deck.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (raf) cancelAnimationFrame(raf); };
   }, [hayMomentos]);
 
-  const go = useCallback((delta: number) => {
-    const deck = deckRef.current;
-    if (!deck) return;
-    const h = deck.clientHeight;
-    const cur = Math.round(deck.scrollTop / h);
-    const next = Math.max(0, Math.min(slideCount - 1, cur + delta));
-    deck.scrollTo({ top: next * h, behavior: reduced ? "auto" : "smooth" });
-  }, [slideCount, reduced]);
+  const go = useCallback((delta: number) => scrollToSlide(active + delta, !reduced), [active, scrollToSlide, reduced]);
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -565,7 +571,7 @@ export default function Wrapped() {
 
   let idx = 0;
   const next = () => idx++;
-  const sec = "h-full snap-start snap-always";
+  const sec = "min-h-full flex flex-col snap-start snap-always";
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background text-foreground" style={{ fontFamily: FONT }}>
@@ -732,7 +738,7 @@ export default function Wrapped() {
                 <Button type="button" variant="outline" onClick={share} className="rounded-full font-bold">
                   <Share2 className="w-4 h-4 mr-2" /> Compartir
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => deckRef.current?.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })} className="rounded-full">
+                <Button type="button" variant="ghost" onClick={() => scrollToSlide(0, !reduced)} className="rounded-full">
                   <RotateCcw className="w-4 h-4 mr-2" /> Ver de nuevo
                 </Button>
               </motion.div>
