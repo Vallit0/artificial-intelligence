@@ -128,6 +128,13 @@ class Sfx {
     [1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.25, { type: "sine", gain: 0.1, at: 0.1 + i * 0.06 }));
   }
 
+  /** Obturador de cámara: clic seco + pequeño pop. */
+  shutter() {
+    this.noise(0.04, { from: 3000, to: 1200, gain: 0.35, q: 1.5, type: "bandpass" });
+    this.noise(0.09, { from: 900, to: 300, gain: 0.18, at: 0.05, q: 1 });
+    this.tone(1200, 0.08, { type: "square", gain: 0.05, at: 0.02, to: 500 });
+  }
+
   /** Fluido inicial: viento ascendente + acorde cálido. */
   liquid() {
     this.noise(1.1, { from: 120, to: 2400, gain: 0.16, q: 0.7 });

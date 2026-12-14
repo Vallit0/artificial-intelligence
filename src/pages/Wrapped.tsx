@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import confetti from "canvas-confetti";
-import { Check, ChevronDown, Hand, MessageCircle, PartyPopper, Play, Pointer, RotateCcw, Share2, Sparkles, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Camera, Check, ChevronDown, Hand, MessageCircle, PartyPopper, Play, Pointer, RotateCcw, Share2, Sparkles, Trophy, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { wrapped2026, type WrappedEscenario, type WrappedGanador } from "@/data/wrapped2026";
 import logoSenoriales from "@/assets/logo-senoriales.png";
@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ShareSheet, { type ShareItem } from "@/components/wrapped/ShareSheet";
+import PhotoBooth from "@/components/wrapped/PhotoBooth";
+import type { PhotoFrameBrand } from "@/lib/wrapped-photo-frame";
 import type { ShareCardBrand } from "@/lib/wrapped-share-card";
 import { sfx } from "@/lib/wrapped-sfx";
 
@@ -32,7 +34,8 @@ import { sfx } from "@/lib/wrapped-sfx";
  *
  * Parámetros de URL: `?auto=1` salta la compuerta (silenciado), `?slide=N`
  * arranca en una pantalla concreta, `?still=1` pinta todo sin animaciones ni
- * bloqueos "toca para revelar" (para capturas/QA) y `?share=1` abre la hoja de compartir.
+ * bloqueos "toca para revelar" (para capturas/QA), `?share=1` abre la hoja de compartir
+ * y `?foto=1` abre la cabina de fotos.
  */
 
 const W = wrapped2026;
@@ -744,6 +747,8 @@ export default function Wrapped() {
     return items;
   }, [ganadores, hayMomentos]);
   const [shareIndex, setShareIndex] = useState(0);
+  const [boothOpen, setBoothOpen] = useState(params.get("foto") === "1");
+  const photoBrand = useMemo<PhotoFrameBrand>(() => ({ logoSrc: logoSenoriales, iconBase: CLAY, marca: W.marca, marcaSub: W.marcaSub, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, "") }), [shareUrl]);
   const openShare = useCallback((i: number) => { sfx.tick(); setShareIndex(i); setShareOpen(true); }, []);
 
   const celebrarCierre = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -795,6 +800,7 @@ export default function Wrapped() {
         </div>
 
         <ShareSheet open={shareOpen} onOpenChange={setShareOpen} items={shareItems} initialIndex={shareIndex} brand={brand} shareUrl={shareUrl} shareText={W.compartir.texto} />
+        <PhotoBooth open={boothOpen} onClose={() => setBoothOpen(false)} brand={photoBrand} shareText={W.compartir.texto} />
 
         {/* Compuerta: el audio sólo arranca con un gesto del usuario */}
         <AnimatePresence>
@@ -929,6 +935,16 @@ export default function Wrapped() {
                 </Card>
               </motion.div>
               <motion.p variants={rise} className="italic text-[19px] leading-[1.3] text-foreground">{W.cierre.despedida}</motion.p>
+              <motion.div variants={pop} className="w-full">
+                <button type="button" onClick={() => { sfx.pop(); setBoothOpen(true); }} className="w-full rounded-[26px] p-4 flex items-center gap-4 text-left wr-clay">
+                  <span className="grid place-items-center w-14 h-14 rounded-full bg-primary text-primary-foreground shrink-0 wr-clay-btn"><Camera className="w-6 h-6" /></span>
+                  <span className="flex-1">
+                    <span className="block font-black text-[17px] text-foreground leading-tight">Tómense la foto del Wrapped</span>
+                    <span className="block text-[13px] text-muted-foreground mt-0.5">Con marco de arcilla, lista para guardar y compartir.</span>
+                  </span>
+                  <img src={`${CLAY}/confeti.png`} alt="" className="w-12 h-12 wr-clay-img" />
+                </button>
+              </motion.div>
               <motion.div variants={rise} className="flex flex-wrap items-center justify-center gap-2">
                 <Button type="button" onClick={celebrarCierre} className="rounded-full font-bold wr-clay-btn">
                   <PartyPopper className="w-4 h-4 mr-2" /> ¡Felicitar!
