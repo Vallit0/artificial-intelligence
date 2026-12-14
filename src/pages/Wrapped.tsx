@@ -38,6 +38,19 @@ const W = wrapped2026;
 const FONT = "'Roboto', 'Segoe UI', system-ui, sans-serif";
 const STILL = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("still") === "1";
 const CONFETTI = ["#a855f7", "#ec4899", "#facc15", "#06b6d4"]; // mismos que LevelUpAnimation
+const CLAY = "/torneo-2026/clay"; // íconos 3D (Microsoft Fluent Emoji, MIT) usados como piezas de arcilla
+
+/** Claymorphism: superficies abombadas con luz arriba-izquierda y sombra interna abajo-derecha. */
+const CLAY_CSS = `
+.wr-clay{border-radius:26px!important;border:0!important;background:linear-gradient(145deg,#ffffff 0%,#f6f3fc 100%)!important;box-shadow:0 22px 44px -22px rgba(46,45,130,.32),inset -8px -8px 18px rgba(122,82,209,.12),inset 8px 8px 18px rgba(255,255,255,1)!important}
+.wr-clay-tint{border-radius:26px!important;border:0!important;box-shadow:0 22px 44px -22px rgba(46,45,130,.32),inset -8px -8px 18px rgba(46,45,130,.14),inset 8px 8px 18px rgba(255,255,255,.75)!important}
+.wr-clay-pill{border:0!important;box-shadow:inset -4px -4px 8px rgba(122,82,209,.16),inset 4px 4px 8px rgba(255,255,255,.95),0 10px 20px -12px rgba(46,45,130,.35)!important}
+.wr-clay-btn{box-shadow:inset -6px -6px 12px rgba(0,0,0,.2),inset 6px 6px 12px rgba(255,255,255,.35),0 18px 34px -14px rgba(122,82,209,.65)!important}
+.wr-clay-btn-light{box-shadow:inset -5px -5px 10px rgba(122,82,209,.14),inset 5px 5px 10px rgba(255,255,255,1),0 14px 28px -14px rgba(46,45,130,.35)!important;border:0!important;background:linear-gradient(145deg,#fff,#f3effc)!important}
+.wr-clay-step{box-shadow:inset -10px -10px 20px rgba(0,0,0,.18),inset 10px 10px 20px rgba(255,255,255,.4),0 18px 30px -14px rgba(46,45,130,.4)!important}
+.wr-clay-blob{position:absolute;pointer-events:none;box-shadow:inset -14px -14px 28px rgba(46,45,130,.12),inset 14px 14px 28px rgba(255,255,255,.95),0 26px 46px -26px rgba(46,45,130,.3)}
+.wr-clay-img{filter:drop-shadow(0 16px 22px rgba(46,45,130,.28))}
+`;
 
 /* ---------- colores por puesto (tokens del tema) ---------- */
 const PLACE = {
@@ -116,6 +129,35 @@ function CountUp({ to, active, duration = 1400 }: { to: number; active: boolean;
   return <span className="tabular-nums">{fmt(v)}</span>;
 }
 
+/** Pieza decorativa: ícono 3D de arcilla que flota despacio. */
+interface Deco { src: string; className: string; size?: number; delay?: number; rotate?: number }
+function ClayDeco({ d }: { d: Deco }) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.img
+      aria-hidden src={`${CLAY}/${d.src}.png`} alt=""
+      className={cn("absolute pointer-events-none select-none wr-clay-img z-[5]", d.className)}
+      style={{ width: d.size ?? 84, height: d.size ?? 84, rotate: d.rotate ?? 0 }}
+      initial={{ opacity: 0, scale: 0.6, y: 10 }}
+      animate={reduced ? { opacity: 1, scale: 1, y: 0 } : { opacity: 1, scale: 1, y: [0, -10, 0], rotate: [d.rotate ?? 0, (d.rotate ?? 0) + 6, d.rotate ?? 0] }}
+      transition={reduced ? { duration: 0.4 } : { opacity: { duration: 0.5, delay: d.delay ?? 0.3 }, scale: { type: "spring", damping: 12, stiffness: 160, delay: d.delay ?? 0.3 }, y: { duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: d.delay ?? 0 }, rotate: { duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: d.delay ?? 0 } }}
+    />
+  );
+}
+
+/** Burbuja de arcilla pastel que respira y cambia de forma lentamente. */
+function ClayBlob({ className, color = "#ece6fa", size = 180 }: { className: string; color?: string; size?: number }) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.i
+      aria-hidden className={cn("wr-clay-blob block", className)}
+      style={{ width: size, height: size, background: `linear-gradient(145deg, #ffffff 0%, ${color} 100%)` }}
+      animate={reduced ? undefined : { borderRadius: ["42% 58% 55% 45% / 50% 40% 60% 50%", "55% 45% 42% 58% / 45% 55% 45% 55%", "42% 58% 55% 45% / 50% 40% 60% 50%"], scale: [1, 1.05, 1] }}
+      transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+    />
+  );
+}
+
 /** Fondo suave: dos manchas de color de marca, muy tenues sobre blanco. */
 function Blobs({ a = "bg-primary", b = "bg-turquoise" }: { a?: string; b?: string }) {
   const reduced = useReducedMotion();
@@ -130,11 +172,13 @@ function Blobs({ a = "bg-primary", b = "bg-turquoise" }: { a?: string; b?: strin
 }
 
 /* ---------- pantalla genérica ---------- */
-function Slide({ children, active, label, className, blobs, hint = "Desliza hacia abajo", center }: React.PropsWithChildren<{ active: boolean; label: string; className?: string; blobs?: [string, string]; hint?: string | false; center?: boolean }>) {
+function Slide({ children, active, label, className, blobs, hint = "Desliza hacia abajo", center, deco, blob }: React.PropsWithChildren<{ active: boolean; label: string; className?: string; blobs?: [string, string]; hint?: string | false; center?: boolean; deco?: Deco[]; blob?: { className: string; color?: string; size?: number } }>) {
   const reduced = useReducedMotion();
   return (
     <section aria-label={label} className={cn("relative flex-1 overflow-hidden flex flex-col px-5 bg-card", className)} style={{ paddingTop: 72, paddingBottom: 84 }}>
       {blobs && <Blobs a={blobs[0]} b={blobs[1]} />}
+      {blob && <ClayBlob {...blob} />}
+      {active && deco?.map((d) => <ClayDeco key={d.src + d.className} d={d} />)}
       <motion.div variants={stagger()} initial={STILL ? "show" : "hidden"} animate={active || STILL ? "show" : "hidden"} className={cn("relative z-10 my-auto flex flex-col gap-4", center && "items-center text-center")}>
         {children}
       </motion.div>
@@ -150,7 +194,7 @@ function Slide({ children, active, label, className, blobs, hint = "Desliza haci
 
 const Eyebrow = ({ children, className }: React.PropsWithChildren<{ className?: string }>) => (
   <motion.div variants={rise} className="self-start">
-    <Badge variant="secondary" className={cn("rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] bg-primary/10 text-primary border-0 hover:bg-primary/10", className)}>
+    <Badge variant="secondary" className={cn("rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] bg-primary/10 text-primary border-0 hover:bg-primary/10 wr-clay-pill", className)}>
       {children}
     </Badge>
   </motion.div>
@@ -259,7 +303,7 @@ function TapToReveal({ active, hint, children, onReveal }: { active: boolean; hi
       <AnimatePresence>
         {!open && (
           <motion.button key="cover" type="button" onClick={reveal} exit={{ opacity: 0, scale: 1.1 }} transition={{ duration: 0.3 }} className="absolute inset-0 z-10 grid place-items-center" aria-label={hint}>
-            <span className="inline-flex items-center gap-2 rounded-full bg-card border border-border shadow-lg px-5 py-3 text-[14px] font-bold text-primary">
+            <span className="inline-flex items-center gap-2 rounded-full bg-card px-5 py-3 text-[14px] font-bold text-primary wr-clay-btn-light">
               <motion.span animate={reduced ? undefined : { scale: [1, 1.2, 1], rotate: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1.4 }} className="inline-flex"><Pointer className="w-4 h-4" /></motion.span>
               {hint}
             </span>
@@ -274,7 +318,7 @@ function TapToReveal({ active, hint, children, onReveal }: { active: boolean; hi
 
 function CifrasSlide({ active }: { active: boolean }) {
   return (
-    <Slide active={active} label="Cifras" blobs={["bg-turquoise", "bg-lime"]}>
+    <Slide active={active} label="Cifras" blobs={["bg-turquoise", "bg-lime"]} deco={[{ src: "audifonos", className: "right-4 top-[14%]", size: 92, rotate: -8 }, { src: "grafica", className: "right-8 bottom-[16%]", size: 70, delay: 0.6, rotate: 6 }]} blob={{ className: "-right-16 top-[30%]", color: "#dff3f1", size: 200 }}>
       <motion.div variants={pop} className="self-start -ml-2"><Orb size="sm" energy speaking /></motion.div>
       <Eyebrow>Durante el torneo, Margarita escuchó…</Eyebrow>
       <TapToReveal active={active} hint="Toca para revelar la cifra">
@@ -285,7 +329,7 @@ function CifrasSlide({ active }: { active: boolean }) {
             </div>
             <div className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(22px, 6.5vw, 30px)" }}>prácticas con consultores</div>
             <div className="grid grid-cols-2 gap-3">
-              <Card className="rounded-2xl border-border shadow-sm">
+              <Card className="rounded-2xl wr-clay">
                 <CardContent className="p-4">
                   <StatCard
                     value={<span className="text-turquoise"><CountUp to={W.actividad.horas} active={active && open} /><span className="text-[18px] ml-1">h</span></span>}
@@ -294,7 +338,7 @@ function CifrasSlide({ active }: { active: boolean }) {
                   />
                 </CardContent>
               </Card>
-              <Card className="rounded-2xl border-border shadow-sm">
+              <Card className="rounded-2xl wr-clay">
                 <CardContent className="p-4">
                   <StatCard
                     value={<span className="text-accent"><CountUp to={W.actividad.diaPico.practicas} active={active && open} /></span>}
@@ -308,7 +352,7 @@ function CifrasSlide({ active }: { active: boolean }) {
         )}
       </TapToReveal>
       <motion.div variants={rise} className="flex flex-wrap gap-2">
-        {W.actividad.sedes.map((s) => <FeatureBadge key={s} className="px-3 py-1 text-[12px]">{s}</FeatureBadge>)}
+        {W.actividad.sedes.map((s) => <FeatureBadge key={s} className="px-3 py-1 text-[12px] wr-clay-pill">{s}</FeatureBadge>)}
       </motion.div>
       <motion.p variants={rise} className="text-[12px] text-muted-foreground">Fuente: conversaciones con los agentes de Margarita, del 19 de agosto al 23 de septiembre.</motion.p>
     </Slide>
@@ -328,7 +372,7 @@ function EscenariosSlide({ active }: { active: boolean }) {
   useEffect(() => { if (!active) setPick(null); }, [active]);
   const acierto = pick === top;
   return (
-    <Slide active={active} label="Escenarios" blobs={["bg-gold", "bg-turquoise"]}>
+    <Slide active={active} label="Escenarios" blobs={["bg-gold", "bg-turquoise"]} deco={[{ src: "telefono", className: "right-5 top-[12%]", size: 88, rotate: 10 }, { src: "megafono", className: "left-4 bottom-[12%]", size: 64, delay: 0.5, rotate: -10 }]} blob={{ className: "-left-20 top-[8%]", color: "#fdeccd", size: 190 }}>
       <Eyebrow>{pick ? "Lo que más practicaron" : "Mini quiz"}</Eyebrow>
       <AnimatePresence mode="wait">
         {!pick ? (
@@ -338,7 +382,7 @@ function EscenariosSlide({ active }: { active: boolean }) {
             <div className="flex flex-col gap-2.5">
               {opciones.map((o, i) => (
                 <motion.div key={o.nombre} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.1 }}>
-                  <Button type="button" variant="outline" onClick={() => setPick(o)} className="w-full h-auto justify-start gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-medium whitespace-normal">
+                  <Button type="button" variant="outline" onClick={() => setPick(o)} className="w-full h-auto justify-start gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-medium whitespace-normal wr-clay-btn-light">
                     <span className="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-primary/10 text-primary font-bold text-[13px]">{"ABC"[i]}</span>
                     {o.nombre}
                   </Button>
@@ -393,7 +437,7 @@ function FrasesSlide({ active }: { active: boolean }) {
     [shown],
   );
   return (
-    <Slide active={active} label="Frases" blobs={["bg-turquoise", "bg-primary"]} hint={done ? "Desliza hacia abajo" : false}>
+    <Slide active={active} label="Frases" blobs={["bg-turquoise", "bg-primary"]} hint={done ? "Desliza hacia abajo" : false} deco={[{ src: "globo", className: "left-3 top-[9%]", size: 60, rotate: -8 }, { src: "microfono", className: "right-4 bottom-[13%]", size: 72, delay: 0.5, rotate: 12 }]}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-col gap-3">
           <Eyebrow>Lo que escuchó Margarita</Eyebrow>
@@ -404,7 +448,7 @@ function FrasesSlide({ active }: { active: boolean }) {
         </motion.div>
       </div>
       <motion.div variants={rise}>
-        <Card className="rounded-2xl border-border shadow-sm overflow-hidden">
+        <Card className="rounded-2xl wr-clay overflow-hidden">
           <div className="px-4 py-2 border-b border-border flex items-center justify-between text-[12px] font-medium text-muted-foreground">
             <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-lime animate-pulse" /> Transcripción en vivo</span>
             <span className="tabular-nums">{shown}/{total}</span>
@@ -416,7 +460,7 @@ function FrasesSlide({ active }: { active: boolean }) {
       </motion.div>
       <motion.div variants={rise} className="flex items-center justify-between gap-3">
         <p className="text-[12px] text-muted-foreground">Derecha: consultores. Izquierda: Margarita.</p>
-        <Button type="button" onClick={() => setShown((s) => Math.min(total, s + 1))} disabled={done} className={cn("rounded-full font-bold shrink-0", !done && "animate-pulse")}>
+        <Button type="button" onClick={() => setShown((s) => Math.min(total, s + 1))} disabled={done} className={cn("rounded-full font-bold shrink-0 wr-clay-btn", !done && "animate-pulse")}>
           <MessageCircle className="w-4 h-4 mr-2" /> {done ? "Eso fue todo" : "Siguiente frase"}
         </Button>
       </motion.div>
@@ -433,7 +477,7 @@ function WinnerSlide({ g, active }: { g: WrappedGanador; active: boolean }) {
     confettiFrom(ref.current, { particleCount: g.lugar === 1 ? 140 : 70, spread: g.lugar === 1 ? 100 : 70 });
   };
   return (
-    <Slide active={active} label={`${g.lugar}º lugar`} blobs={g.lugar === 1 ? ["bg-gold", "bg-primary"] : g.lugar === 2 ? ["bg-muted-foreground", "bg-turquoise"] : ["bg-accent", "bg-primary"]}>
+    <Slide active={active} label={`${g.lugar}º lugar`} blobs={g.lugar === 1 ? ["bg-gold", "bg-primary"] : g.lugar === 2 ? ["bg-muted-foreground", "bg-turquoise"] : ["bg-accent", "bg-primary"]} deco={[{ src: `medalla-${g.lugar}`, className: "right-4 top-[11%]", size: g.lugar === 1 ? 120 : 96, rotate: 8 }, { src: g.lugar === 1 ? "estrella-brillo" : "estrella", className: "right-6 bottom-[14%]", size: 56, delay: 0.6, rotate: -12 }]} blob={{ className: "-right-14 top-[34%]", color: g.lugar === 1 ? "#fdeccd" : g.lugar === 2 ? "#ececf3" : "#fde3da", size: 180 }}>
       <Eyebrow className={cn(p.soft, p.text)}>{p.label} · {g.sede}</Eyebrow>
       <div ref={ref}>
         <TapToReveal active={active} hint={`Toca para revelar el ${p.corto}`} onReveal={celebrar}>
@@ -451,7 +495,7 @@ function WinnerSlide({ g, active }: { g: WrappedGanador; active: boolean }) {
         </TapToReveal>
       </div>
       <motion.div variants={rise}>
-        <Card className="rounded-2xl border-border shadow-sm">
+        <Card className="rounded-2xl wr-clay">
           <CardContent className="p-3 pr-4 flex items-center gap-3">
             <div className="relative w-11 h-11 shrink-0">
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-[.55]"><Orb size="sm" speaking /></div>
@@ -475,7 +519,7 @@ function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[
     if (!reduced) confettiFrom(e.currentTarget, { particleCount: g.lugar === 1 ? 90 : 50 });
   };
   return (
-    <Slide active={active} label="Podio" blobs={["bg-gold", "bg-primary"]}>
+    <Slide active={active} label="Podio" blobs={["bg-gold", "bg-primary"]} deco={[{ src: "trofeo", className: "right-4 top-[11%]", size: 116, rotate: -6 }, { src: "aplausos", className: "left-3 top-[30%]", size: 64, delay: 0.6, rotate: 8 }]} blob={{ className: "-left-16 top-[14%]", color: "#fdeccd", size: 170 }}>
       <Eyebrow>El podio</Eyebrow>
       <H2 text={`${W.titulo} ${W.anio}`} />
       <motion.div variants={rise} className="flex items-center gap-2 text-[14px] text-muted-foreground">
@@ -491,7 +535,7 @@ function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[
               <Foto g={g} size={g.lugar === 1 ? 64 : 52} />
               <div className="font-bold text-[13px] leading-[1.15] text-foreground text-balance">{g.nombre}</div>
               <div className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">{g.sede.replace("División Élite de ", "")}</div>
-              <motion.button type="button" variants={growY} whileTap={{ scale: 0.95 }} onClick={(e) => aplaudir(e, g)} className={cn("w-full rounded-t-xl flex items-start justify-center pt-2.5 font-black text-[26px] text-white origin-bottom shadow-sm cursor-pointer", bar, g.lugar === 2 && "text-foreground")} style={{ height: h }} aria-label={`Aplaudir a ${g.nombre}`}>
+              <motion.button type="button" variants={growY} whileTap={{ scale: 0.95 }} onClick={(e) => aplaudir(e, g)} className={cn("w-full rounded-t-2xl flex items-start justify-center pt-2.5 font-black text-[26px] text-white origin-bottom cursor-pointer wr-clay-step", bar, g.lugar === 2 && "text-foreground")} style={{ height: h }} aria-label={`Aplaudir a ${g.nombre}`}>
                 {g.lugar}
               </motion.button>
             </motion.div>
@@ -499,6 +543,55 @@ function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[
         })}
       </motion.div>
     </Slide>
+  );
+}
+
+/**
+ * Transición líquida: desde el botón pulsado brotan tres gotas de color que se
+ * funden (filtro "goo") hasta cubrir la pantalla; aparece la marca "Wrapped" y
+ * luego el fluido se contrae hacia el centro descubriendo la portada.
+ */
+function LiquidReveal({ origin, onDone }: { origin: { x: number; y: number }; onDone: () => void }) {
+  const D = 2 * Math.hypot(Math.max(window.innerWidth, 520), window.innerHeight) + 200;
+  const drops = [
+    { c: "hsl(var(--lime))", d: 0.95, delay: 0 },
+    { c: "hsl(var(--turquoise))", d: 1.1, delay: 0.08 },
+    { c: "hsl(var(--primary))", d: 1.25, delay: 0.16 }, // la última queda encima: morado de marca
+  ];
+  useEffect(() => { const t = window.setTimeout(onDone, 2600); return () => window.clearTimeout(t); }, [onDone]);
+  return (
+    <motion.div
+      className="absolute inset-0 z-[60] pointer-events-none overflow-hidden"
+      initial={{ clipPath: "circle(160% at 50% 50%)" }}
+      animate={{ clipPath: ["circle(160% at 50% 50%)", "circle(160% at 50% 50%)", "circle(0% at 50% 50%)"] }}
+      transition={{ duration: 2.6, times: [0, 0.72, 1], ease: [0.76, 0, 0.24, 1] }}
+    >
+      <svg width="0" height="0" className="absolute"><filter id="wr-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="14" result="b" /><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" /></filter></svg>
+      <div className="absolute inset-0" style={{ filter: "url(#wr-goo)" }}>
+        {drops.map((g, i) => (
+          <motion.span
+            key={i} aria-hidden className="absolute block"
+            style={{ left: origin.x, top: origin.y, width: D, height: D, marginLeft: -D / 2, marginTop: -D / 2, background: g.c }}
+            initial={{ scale: 0, borderRadius: "45% 55% 52% 48% / 55% 45% 55% 45%" }}
+            animate={{ scale: 1, borderRadius: ["45% 55% 52% 48% / 55% 45% 55% 45%", "55% 45% 48% 52% / 45% 55% 45% 55%", "50% 50% 50% 50% / 50% 50% 50% 50%"] }}
+            transition={{ scale: { duration: g.d, delay: g.delay, ease: [0.22, 1, 0.36, 1] }, borderRadius: { duration: g.d, delay: g.delay } }}
+          />
+        ))}
+      </div>
+      {/* Marca sobre el fluido */}
+      <motion.div
+        className="absolute inset-0 grid place-items-center text-center"
+        initial={{ opacity: 0, scale: 0.6 }}
+        animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1, 1.04, 1.25] }}
+        transition={{ duration: 2.6, times: [0.22, 0.4, 0.72, 0.9], ease: "easeOut" }}
+      >
+        <div className="flex flex-col items-center gap-3">
+          <img src={logoSenoriales} alt="" className="h-24 w-auto drop-shadow-[0_12px_24px_rgba(0,0,0,.25)] brightness-0 invert" />
+          <span className="font-black tracking-[-0.03em] text-white drop-shadow-[0_8px_24px_rgba(0,0,0,.25)]" style={{ fontSize: "clamp(56px, 16vw, 80px)", lineHeight: 1 }}>{W.marca}</span>
+          <span className="text-[13px] font-bold uppercase tracking-[0.2em] text-white/90">{W.marcaSub}</span>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -556,11 +649,20 @@ export default function Wrapped() {
     return () => { music.pause(); musicRef.current = null; };
   }, []);
   useEffect(() => { if (musicRef.current) musicRef.current.muted = muted; }, [muted]);
-  const start = useCallback(() => {
-    setStarted(true);
+  const frameRef = useRef<HTMLDivElement>(null);
+  // `?liquid=1` dispara la transición al cargar (sólo para revisarla/capturarla).
+  const [liquid, setLiquid] = useState<{ x: number; y: number } | null>(() => (params.get("liquid") === "1" ? { x: 260, y: 640 } : null));
+  const start = useCallback((e?: React.MouseEvent<HTMLElement>, silent = false) => {
+    if (silent) setMuted(true);
     const m = musicRef.current;
-    if (m && !muted) m.play().catch(() => setMusicOk(false));
-  }, [muted]);
+    if (m && !muted && !silent) m.play().catch(() => setMusicOk(false)); // dentro del gesto del usuario
+    if (reduced || !e) { setStarted(true); return; }
+    const f = frameRef.current?.getBoundingClientRect();
+    const r = e.currentTarget.getBoundingClientRect();
+    setLiquid({ x: r.left + r.width / 2 - (f?.left ?? 0), y: r.top + r.height / 2 - (f?.top ?? 0) });
+    window.setTimeout(() => setStarted(true), 900); // la compuerta se va cuando el fluido ya la tapó
+  }, [muted, reduced]);
+  const liquidDone = useCallback(() => setLiquid(null), []);
 
   /* ---- pantalla activa ---- */
   const sectionsOf = (deck: HTMLElement) => Array.from(deck.querySelectorAll<HTMLElement>("[data-slide]"));
@@ -644,7 +746,9 @@ export default function Wrapped() {
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background text-foreground" style={{ fontFamily: FONT }}>
-      <div className="relative h-full max-w-[520px] mx-auto bg-card sm:shadow-[0_0_0_1px_hsl(var(--border)),0_30px_80px_-20px_rgba(46,45,130,.25)]">
+      <div ref={frameRef} className="relative h-full max-w-[520px] mx-auto bg-card sm:shadow-[0_0_0_1px_hsl(var(--border)),0_30px_80px_-20px_rgba(46,45,130,.25)]">
+        <style>{CLAY_CSS}</style>
+        <AnimatePresence>{liquid && <LiquidReveal key="liquid" origin={liquid} onDone={liquidDone} />}</AnimatePresence>
         {/* Cabecera: progreso tipo historias + logo */}
         <div className="absolute top-0 left-0 right-0 z-30 px-4" style={{ paddingTop: "calc(10px + env(safe-area-inset-top, 0px))" }}>
           <div className="flex gap-1" aria-hidden>
@@ -689,10 +793,10 @@ export default function Wrapped() {
                 <motion.div variants={pop} className="mt-1"><MargaritaTocable size="md" /></motion.div>
                 <motion.p variants={rise} className="text-[15px] text-muted-foreground max-w-[30ch]">¿Están listos? Suban el volumen y toquen <strong className="text-foreground">Empezar</strong>.</motion.p>
                 <motion.div variants={rise} className="flex flex-col items-center gap-2 mt-1">
-                  <Button type="button" size="lg" onClick={start} className="rounded-full px-8 font-bold shadow-md animate-pulse hover:animate-none">
+                  <Button type="button" size="lg" onClick={start} className="rounded-full px-8 font-bold animate-pulse hover:animate-none wr-clay-btn">
                     <Play className="w-4 h-4 mr-2" /> Empezar
                   </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => { setMuted(true); setStarted(true); }} className="text-muted-foreground">
+                  <Button type="button" variant="ghost" size="sm" onClick={(e) => start(e, true)} className="text-muted-foreground">
                     Ver sin sonido
                   </Button>
                 </motion.div>
@@ -707,7 +811,7 @@ export default function Wrapped() {
 
           {/* 0. Portada */}
           <section data-slide={next()} className={sec}>
-            <Slide active={active === 0 && started} label="Portada" blobs={["bg-primary", "bg-lime"]} hint="Desliza hacia abajo para empezar">
+            <Slide active={active === 0 && started} label="Portada" blobs={["bg-primary", "bg-lime"]} hint="Desliza hacia abajo para empezar" deco={[{ src: "chispas", className: "right-5 top-[12%]", size: 84, rotate: 10 }, { src: "estrella", className: "left-4 top-[36%]", size: 56, delay: 0.6, rotate: -14 }, { src: "cohete", className: "right-6 bottom-[22%]", size: 72, delay: 0.9, rotate: -20 }]} blob={{ className: "-left-20 top-[10%]", color: "#ece6fa", size: 200 }}>
               <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-28 max-h-[14vh] w-auto self-center" />
               <motion.div variants={pop} className="self-center"><Marca size="md" /></motion.div>
               <motion.div variants={rise} className="font-black leading-[.9] tracking-[-0.04em] bg-gradient-to-r from-primary via-turquoise to-lime bg-clip-text text-transparent" style={{ fontSize: "clamp(72px, 23vw, 112px)" }}>
@@ -716,7 +820,7 @@ export default function Wrapped() {
               <Kinetic text={W.titulo} className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(36px, 10.5vw, 52px)" }} />
               <motion.div variants={rise} className="flex items-center gap-1 -ml-3">
                 <MargaritaTocable size="sm" />
-                <Card className="rounded-2xl rounded-bl-md border-border shadow-sm flex-1">
+                <Card className="rounded-2xl wr-clay flex-1">
                   <CardContent className="p-3.5 text-[14px] leading-relaxed text-foreground">{W.coach.intro}</CardContent>
                 </Card>
               </motion.div>
@@ -726,7 +830,7 @@ export default function Wrapped() {
 
           {/* 1. El camino */}
           <section data-slide={next()} className={sec}>
-            <Slide active={active === 1} label="El camino" blobs={["bg-accent", "bg-primary"]}>
+            <Slide active={active === 1} label="El camino" blobs={["bg-accent", "bg-primary"]} deco={[{ src: "calendario", className: "right-4 top-[12%]", size: 96, rotate: 6 }, { src: "fuego", className: "right-8 bottom-[14%]", size: 60, delay: 0.6, rotate: -6 }]} blob={{ className: "-right-16 top-[40%]", color: "#fde3da", size: 180 }}>
               <Eyebrow>El camino</Eyebrow>
               <H2 text="Cinco fechas, un podio" />
               <motion.ol variants={rise} className="relative list-none m-0 pl-[22px] flex flex-col gap-3.5 border-l-2 border-border">
@@ -795,7 +899,7 @@ export default function Wrapped() {
 
           {/* Cierre */}
           <section data-slide={next()} className={sec}>
-            <Slide active={active === slideCount - 1} label="Cierre" blobs={["bg-turquoise", "bg-primary"]} hint={false} center>
+            <Slide active={active === slideCount - 1} label="Cierre" blobs={["bg-turquoise", "bg-primary"]} hint={false} center deco={[{ src: "confeti", className: "right-4 top-[10%]", size: 96, rotate: 12 }, { src: "corazon", className: "left-4 top-[22%]", size: 64, delay: 0.6, rotate: -10 }]} blob={{ className: "-right-16 top-[28%]", color: "#dff3f1", size: 180 }}>
               <motion.div variants={rise} className="flex items-center gap-2">
                 <Orb size="sm" speaking />
                 <div className="text-left"><strong className="text-foreground">{W.coach.nombre}</strong><br /><span className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{W.coach.rol}</span></div>
@@ -803,7 +907,7 @@ export default function Wrapped() {
               <H2 text={W.cierre.titulo} size="clamp(20px, 6vw, 28px)" className="justify-center" />
               <motion.p variants={rise} className="text-[13px] leading-relaxed text-muted-foreground max-w-[40ch]">{W.cierre.texto}</motion.p>
               <motion.div variants={rise} className="w-full">
-                <Card className="rounded-2xl border-dashed border-primary/40 bg-primary/5 shadow-none text-left">
+                <Card className="rounded-2xl wr-clay-tint bg-primary/10 text-left">
                   <CardContent className="p-3.5 text-[13px] text-foreground flex gap-2">
                     <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <span><strong className="text-primary">Aquí entre nosotros:</strong> {W.cierre.adelanto}</span>
@@ -812,7 +916,7 @@ export default function Wrapped() {
               </motion.div>
               <motion.p variants={rise} className="italic text-[19px] leading-[1.3] text-foreground">{W.cierre.despedida}</motion.p>
               <motion.div variants={rise} className="flex flex-wrap items-center justify-center gap-2">
-                <Button type="button" onClick={celebrarCierre} className="rounded-full font-bold">
+                <Button type="button" onClick={celebrarCierre} className="rounded-full font-bold wr-clay-btn">
                   <PartyPopper className="w-4 h-4 mr-2" /> ¡Felicitar!
                 </Button>
                 <Button type="button" variant="outline" onClick={() => openShare(slideCount - 1)} className="rounded-full font-bold">
