@@ -1,0 +1,21 @@
+src/data/wrapped2026.ts
+  s_88157a1d44c732::t_e6be4c71bba1cb 12-13,106,115,124,130,145
+public/torneo-2026/fotos/README.md
+  s_88157a1d44c732::t_e6be4c71bba1cb 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ee2d3d524b46801fc9ca12dc4f035502fee83c4c",
+  "prompts": {},
+  "sessions": {
+    "s_88157a1d44c732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9827104-4262-48e3-9feb-9b5961767dfe",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
