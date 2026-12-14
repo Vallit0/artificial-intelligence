@@ -74,7 +74,19 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 .active #persona,.active #talkto{display:block}
 
 /* orbe energía (AICompanionOrb energy) */
-#orbWrap{position:relative;width:420px;height:420px;display:grid;place-items:center}
+#orbWrap{position:relative;width:420px;height:420px;transition:transform 1.8s var(--ease);z-index:3}
+#orbWrap .float{position:absolute;inset:0;display:grid;place-items:center;animation:orbit 16s ease-in-out infinite}
+@keyframes orbit{0%{transform:translate(0,0)}20%{transform:translate(34px,-26px)}45%{transform:translate(-22px,-44px)}70%{transform:translate(-38px,18px)}100%{transform:translate(0,0)}}
+/* cara (AICompanionOrb modo compañero) */
+#orb .eyes{position:absolute;left:50%;top:50%;display:flex;gap:46px;transform:translate(-50%,-56%);animation:look 7s ease-in-out infinite}
+#orb .eyes i{display:block;width:24px;height:66px;border-radius:24px;background:#fff;box-shadow:0 0 18px rgba(255,255,255,.9);animation:blink 5s ease-in-out infinite;transform-origin:center}
+#orb .mouth{display:none}
+.listening #orb .eyes{animation:lookUp 2s ease-in-out infinite}
+@keyframes look{0%,22%{translate:0 0}36%,48%{translate:16px 0}62%,74%{translate:-16px 5px}88%,100%{translate:0 0}}
+@keyframes lookUp{0%,100%{translate:0 0}50%{translate:0 -10px}}
+.talk #orb .eyes{animation:look 7s ease-in-out infinite,bob .42s ease-in-out infinite alternate}
+@keyframes bob{from{margin-top:0}to{margin-top:-6px}}
+@keyframes blink{0%,46%{transform:scaleY(1)}48%{transform:scaleY(.08) scaleX(1.25)}50%,100%{transform:scaleY(1)}}
 #orbWrap .wave{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(0,245,212,.14) 0%,transparent 70%)}
 #orbWrap .wave.a{width:460px;height:460px;animation:wave 2.6s ease-in-out infinite alternate}
 #orbWrap .wave.b{width:390px;height:390px;background:radial-gradient(circle,rgba(139,92,246,.16) 0%,transparent 70%);animation:wave 3.1s ease-in-out infinite alternate}
@@ -98,12 +110,6 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 #start p{margin:0;font-size:17px;color:rgba(35,31,58,.75)}
 #start.connecting{pointer-events:none;opacity:.7}
 
-/* controles (VoiceControls) */
-#controls{display:flex;gap:40px;margin-top:10px;opacity:0;transition:opacity .6s}
-.active #controls{opacity:1}
-#controls button{width:84px;height:84px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--muted-bg);color:var(--ink);box-shadow:inset -6px -6px 12px rgba(46,45,130,.12),inset 6px 6px 12px #fff,0 14px 24px -14px rgba(46,45,130,.4)}
-#controls button.end{background:linear-gradient(145deg,#f87171,#ef4444);color:#fff;box-shadow:inset -6px -6px 12px rgba(0,0,0,.18),inset 6px 6px 12px rgba(255,255,255,.35),0 10px 30px rgba(239,68,68,.45)}
-#controls svg{width:34px;height:34px}
 
 /* ---------- panel derecho: transcripción + tarjetas ---------- */
 #panel{position:absolute;left:920px;top:150px;width:920px;height:870px;z-index:2;display:flex;flex-direction:column;gap:22px;opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
@@ -136,6 +142,9 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 .card.win .v{font-size:28px;margin:0}
 .card.win .k{margin-top:4px}
 .card.w1 .k{color:var(--gold)}.card.w2 .k{color:var(--muted)}.card.w3 .k{color:var(--coral)}
+.flag{display:inline-block;width:34px;height:24px;border-radius:6px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.22);vertical-align:-5px;margin-right:8px}
+.reveal .flag{width:54px;height:38px;border-radius:9px;vertical-align:-10px;margin-right:12px}
+#chapter .flag{width:44px;height:31px;border-radius:8px;vertical-align:-7px;margin-right:10px}
 
 /* confeti */
 #confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
@@ -160,7 +169,7 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 
 /* ---------- motion graphics ---------- */
 /* visualizador de voz bajo el orbe */
-#viz{display:flex;align-items:flex-end;gap:7px;height:46px;margin-top:-6px;opacity:0;transition:opacity .5s}
+#viz{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:7px;height:46px;opacity:0;transition:opacity .5s}
 .active #viz{opacity:1}
 #viz i{display:block;width:8px;height:8px;border-radius:999px;background:linear-gradient(180deg,var(--primary),var(--turq));transition:height .25s}
 .talk #viz i{animation:vz .55s ease-in-out infinite alternate}
@@ -218,8 +227,12 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 #liquid{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0}
 .ending #liquid{opacity:1}
 #liquid .goo{position:absolute;inset:0;filter:url(#goo)}
-#liquid i{position:absolute;left:512px;top:880px;width:4600px;height:4600px;margin:-2300px 0 0 -2300px;border-radius:46% 54% 52% 48% / 55% 45% 55% 45%;transform:scale(0)}
-.ending #liquid i{animation:drop 1.15s var(--ease) forwards}
+#liquid i{position:absolute;left:var(--lx,960px);top:var(--ly,770px);width:4600px;height:4600px;margin:-2300px 0 0 -2300px;border-radius:46% 54% 52% 48% / 55% 45% 55% 45%;transform:scale(0)}
+.ending #liquid i,.intro #liquid i{animation:drop 1.15s var(--ease) forwards}
+.intro #liquid{opacity:1}
+.intro.intro-out #liquid{opacity:0;transition:opacity .7s var(--ease)}
+.intro #liquid .mark{animation:markIn 1.9s var(--ease) .6s forwards}
+@keyframes liqOut{to{opacity:0}}
 #liquid i:nth-child(1){background:var(--lime)}#liquid i:nth-child(2){background:var(--turq);animation-delay:.1s!important}#liquid i:nth-child(3){background:var(--primary);animation-delay:.2s!important}
 @keyframes drop{to{transform:scale(1);border-radius:50%}}
 #liquid .mark{position:absolute;inset:0;display:grid;place-items:center;opacity:0;color:#fff;text-align:center}
@@ -228,8 +241,6 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 #liquid .mark small{display:block;font-size:26px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;margin-top:14px;opacity:.9}
 @keyframes markIn{0%{opacity:0;transform:scale(.7)}30%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.2)}}
 .ending #outro{transition-delay:2.2s}
-.ending #controls .end{animation:hang .6s var(--ease) forwards}
-@keyframes hang{to{transform:scale(1.25) rotate(135deg)}}
 
 /* controles del reproductor (ocultos con ?clean=1) */
 #ctrl{position:fixed;left:16px;bottom:16px;display:flex;gap:10px;align-items:center;font:600 14px var(--font);color:#fff;background:rgba(36,29,58,.9);padding:10px 14px;border-radius:12px;z-index:9}
@@ -275,19 +286,15 @@ body.clean #ctrl{display:none}
       <div class="goal" id="goal">Meta: 00:03:07</div>
     </div>
 
-    <div id="orbWrap">
+    <div id="orbWrap"><div class="float">
       <div class="wave a"></div><div class="wave b"></div>
-      <div id="orb"><div class="aurora"></div><div class="spec"></div></div>
-    </div>
-    <div id="viz"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="orb"><div class="aurora"></div><div class="spec"></div><div class="eyes"><i></i><i></i></div></div>
+      <div id="viz"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div></div>
 
     <div id="status">Toca para iniciar la llamada</div>
     <button id="start" class="clay-btn" type="button"><h1>Práctica de Ventas</h1><p id="startLabel">Toca para iniciar</p></button>
 
-    <div id="controls">
-      <button type="button" aria-label="Silenciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
-      <button type="button" class="end" aria-label="Finalizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="rotate:135deg"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
-    </div>
   </div>
 
   <!-- panel derecho -->
@@ -302,9 +309,9 @@ body.clean #ctrl{display:none}
   </div>
 
   <div id="chapter" class="clay"><img id="chapIcon" src="" alt=""><div><div class="big" id="chapBig"></div><div class="small" id="chapSmall"></div></div></div>
-  <div class="reveal w3" id="rev0"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-3.png" alt=""><div class="num">3<small>er</small></div><div class="nm"><span>Cleo</span>&nbsp;<span>Echeverría</span></div><div class="sd">Tercer lugar · Mérida</div></div>
-  <div class="reveal w2" id="rev1"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-2.png" alt=""><div class="num">2<small>do</small></div><div class="nm"><span>Juan</span>&nbsp;<span>Pablo</span>&nbsp;<span>Castellanos</span></div><div class="sd">Segundo lugar · Tuxtla</div></div>
-  <div class="reveal w1" id="rev2"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-1.png" alt=""><div class="num">1<small>ra</small></div><div class="nm"><span>Carol</span>&nbsp;<span>González</span></div><div class="sd">Campeona · División Élite de Guatemala</div></div>
+  <div class="reveal w3" id="rev0"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-3.png" alt=""><div class="num">3<small>er</small></div><div class="nm"><span>Cleo</span>&nbsp;<span>Echeverría</span></div><div class="sd"><img class="flag" src="../../public/torneo-2026/flags/mx.png" alt="">Tercer lugar · Mérida</div></div>
+  <div class="reveal w2" id="rev1"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-2.png" alt=""><div class="num">2<small>do</small></div><div class="nm"><span>Juan</span>&nbsp;<span>Pablo</span>&nbsp;<span>Castellanos</span></div><div class="sd"><img class="flag" src="../../public/torneo-2026/flags/mx.png" alt="">Segundo lugar · Tuxtla</div></div>
+  <div class="reveal w1" id="rev2"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-1.png" alt=""><div class="num">1<small>ra</small></div><div class="nm"><span>Carol</span>&nbsp;<span>González</span></div><div class="sd"><img class="flag" src="../../public/torneo-2026/flags/gt.png" alt="">Campeona · División Élite de Guatemala</div></div>
 
   <svg width="0" height="0" style="position:absolute"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11"/></filter></svg>
   <div id="liquid"><div class="goo"><i></i><i></i><i></i></div><div class="mark"><div><b>Wrapped</b><small>Academia de la Excelencia</small></div></div></div>
@@ -390,20 +397,40 @@ body.clean #ctrl{display:none}
     { at: 36.4, k: '23 de septiembre', v: 'Gran Final' }
   ];
   var winners = [
-    { at: 63.6, cls: 'w3', img: 'medalla-3', name: 'Cleo Echeverría', sede: '3er lugar · Mérida' },
-    { at: 92.9, cls: 'w2', img: 'medalla-2', name: 'Juan Pablo Castellanos', sede: '2do lugar · Tuxtla' },
-    { at: 129.6, cls: 'w1', img: 'medalla-1', name: 'Carol González', sede: 'Campeona · División Élite de Guatemala' }
+    { at: 63.6, cls: 'w3', img: 'medalla-3', flag: 'mx', name: 'Cleo Echeverría', sede: '3er lugar · Mérida' },
+    { at: 92.9, cls: 'w2', img: 'medalla-2', flag: 'mx', name: 'Juan Pablo Castellanos', sede: '2do lugar · Tuxtla' },
+    { at: 129.6, cls: 'w1', img: 'medalla-1', flag: 'gt', name: 'Carol González', sede: 'Campeona · División Élite de Guatemala' }
   ];
   var eyebrows = [
     { at: 0, text: 'Academia de la Excelencia', big: 'Margarita', small: 'Tu coach de IA', icon: 'microfono' },
     { at: 13.0, text: 'El camino', big: 'El camino', small: 'Cinco fechas, un podio', icon: 'calendario' },
-    { at: 47.2, text: 'Tercer lugar · Mérida', big: 'Tercer lugar', small: 'Mérida', icon: 'medalla-3' },
-    { at: 78.4, text: 'Segundo lugar · Tuxtla', big: 'Segundo lugar', small: 'Tuxtla', icon: 'medalla-2' },
-    { at: 107.8, text: 'Campeona · División Élite de Guatemala', big: 'La campeona', small: 'División Élite de Guatemala', icon: 'medalla-1' },
+    { at: 47.2, text: 'Tercer lugar · Mérida', big: 'Tercer lugar', small: 'Mérida', icon: 'medalla-3', flag: 'mx' },
+    { at: 78.4, text: 'Segundo lugar · Tuxtla', big: 'Segundo lugar', small: 'Tuxtla', icon: 'medalla-2', flag: 'mx' },
+    { at: 107.8, text: 'Campeona · División Élite de Guatemala', big: 'La campeona', small: 'División Élite de Guatemala', icon: 'medalla-1', flag: 'gt' },
     { at: 147.4, text: 'Para todos los que compitieron', big: 'Para todos', small: 'Los que compitieron', icon: 'trofeo' },
     { at: 170.1, text: 'Torneo de la Excelencia 2027', big: 'Nos vemos en 2027', small: 'Torneo de la Excelencia', icon: 'cohete' }
   ];
   var CHAPTER_DUR = 2.6, REVEAL_DUR = 3.4;
+  // Posición del orbe (desplazamiento sobre su sitio) por tramo: se acerca a lo que pasa.
+  var orbMoves = [
+    { at: 0, x: 0, y: 0, s: 1 },
+    { at: 13, x: 120, y: -90, s: .92 },         // mira la ruta del torneo
+    { at: 47.2, x: 190, y: 40, s: .9 },         // se acerca a los ganadores
+    { at: 63.6, x: 240, y: -40, s: 1.05 },      // celebra con Cleo
+    { at: 68, x: 160, y: 60, s: .9 },
+    { at: 92.9, x: 240, y: -40, s: 1.05 },      // Juan Pablo
+    { at: 97, x: 160, y: 60, s: .9 },
+    { at: 129.6, x: 260, y: -60, s: 1.12 },     // la campeona
+    { at: 134, x: 180, y: 50, s: .92 },
+    { at: 147.4, x: 0, y: -40, s: 1 },          // vuelve al centro para hablarles a todos
+    { at: 170.1, x: 40, y: -140, s: .96 }       // mira al 2027
+  ];
+  // Pausas automáticas de la narración para que respiren los títulos y las revelaciones.
+  var pauses = [
+    { at: 13.0, d: 1.6 }, { at: 47.2, d: 1.8 }, { at: 65.1, d: 2.2 }, { at: 78.4, d: 1.8 }, { at: 94.4, d: 2.2 },
+    { at: 107.8, d: 1.8 }, { at: 131.1, d: 2.8 }, { at: 147.4, d: 1.6 }, { at: 170.1, d: 1.6 }
+  ];
+  var autoPaused = false;
   var decos = [
     { id: 'd-mic', from: 0, to: 13 }, { id: 'd-spk', from: 0, to: 47 }, { id: 'd-cal', from: 13, to: 47 },
     { id: 'd-m3', from: 47.2, to: 78.4 }, { id: 'd-m2', from: 78.4, to: 107.8 }, { id: 'd-m1', from: 107.8, to: 147.4 },
@@ -412,6 +439,7 @@ body.clean #ctrl{display:none}
 
   var $ = function (id) { return document.getElementById(id); };
   var chapter = document.getElementById('chapter');
+  var orbWrapEl = document.getElementById('orbWrap');
   function active() { return document.body.classList.contains('active'); }
   var cardsEl = $('cards'), bubblesEl = $('bubbles'), eyebrowEl = $('eyebrow'), bar = $('bar'), outro = $('outro'), confettiEl = $('confetti');
   var statusEl = $('status'), startBtn = $('start'), startLabel = $('startLabel'), clockEl = $('clock'), tbar = $('tbar'), countEl = $('phraseCount');
@@ -421,7 +449,7 @@ body.clean #ctrl{display:none}
     d.className = 'card clay ' + (h.cls || '');
     if (h.name) {
       d.classList.add('win');
-      d.innerHTML = '<img src="../../public/torneo-2026/clay/' + h.img + '.png" alt=""><div><div class="v">' + h.name + '</div><div class="k">' + h.sede + '</div></div>';
+      d.innerHTML = '<img src="../../public/torneo-2026/clay/' + h.img + '.png" alt=""><div><div class="v">' + h.name + '</div><div class="k"><img class="flag" src="../../public/torneo-2026/flags/' + h.flag + '.png" alt="">' + h.sede + '</div></div>';
     } else {
       d.innerHTML = '<div class="k">' + h.k + '</div><div class="v">' + h.v + '</div>';
     }
@@ -526,13 +554,27 @@ body.clean #ctrl{display:none}
       }
     }
     stage.classList.toggle('talk', talking);
+    // orbe: se mueve hacia la escena actual
+    var mv = orbMoves[0]; orbMoves.forEach(function (m) { if (t >= m.at) mv = m; });
+    if (active()) orbWrapEl.style.transform = 'translate(' + mv.x + 'px,' + mv.y + 'px) scale(' + mv.s + ')';
+    // pausas automáticas
+    if (!still && active() && !audio.paused) {
+      pauses.forEach(function (pz) {
+        if (!pz.done && t >= pz.at && t < pz.at + 0.6) {
+          pz.done = true; autoPaused = true; audio.pause();
+          setTimeout(function () { autoPaused = false; audio.play().catch(function () {}); }, pz.d * 1000);
+        }
+        if (pz.done && t < pz.at - 1) pz.done = false;
+      });
+    }
     var eb = null; eyebrows.forEach(function (e) { if (t >= e.at) eb = e; });
     if (eb && eyebrowEl.textContent !== eb.text) { eyebrowEl.classList.remove('on'); eyebrowEl.textContent = eb.text; void eyebrowEl.offsetWidth; eyebrowEl.classList.add('on'); }
     // título de capítulo (barrido) durante los primeros segundos de cada tramo
     var chapOn = eb && active() && t >= eb.at && t < eb.at + CHAPTER_DUR;
     if (chapOn && chapter.dataset.at !== String(eb.at)) {
       chapter.dataset.at = String(eb.at);
-      $('chapBig').textContent = eb.big; $('chapSmall').textContent = eb.small; $('chapIcon').src = '../../public/torneo-2026/clay/' + eb.icon + '.png';
+      $('chapBig').textContent = eb.big; $('chapIcon').src = '../../public/torneo-2026/clay/' + eb.icon + '.png';
+      $('chapSmall').innerHTML = (eb.flag ? '<img class="flag" src="../../public/torneo-2026/flags/' + eb.flag + '.png" alt="">' : '') + eb.small;
       chapter.classList.remove('on'); void chapter.offsetWidth; chapter.classList.add('on');
     }
     if (!chapOn && !(eb && t >= eb.at && t < eb.at + CHAPTER_DUR)) { chapter.classList.remove('on'); chapter.dataset.at = ''; }
@@ -573,6 +615,7 @@ body.clean #ctrl{display:none}
     if (t < 129.6 && confettiDone) { confettiDone = false; confettiEl.classList.remove('go'); }
     var ended = t >= 183.2 || (audio.ended && t > 10);
     if (ended && !outro.classList.contains('on')) { $('endDur').textContent = fmtClock(t).slice(3); if (!still) hangup(); }
+    if (ended && !stage.classList.contains('ending')) liquidFrom(450 + (parseFloat(orbWrapEl.dataset.x || '0')), 560);
     stage.classList.toggle('ending', ended);
     outro.classList.toggle('on', ended);
     $('time').textContent = Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
@@ -585,17 +628,35 @@ body.clean #ctrl{display:none}
     document.body.classList.add('active');
     stage.classList.remove('listening');
   }
+  function liquidFrom(x, y) { var l = $('liquid'); l.style.setProperty('--lx', x + 'px'); l.style.setProperty('--ly', y + 'px'); }
+  function whoosh() { // viento ascendente del fluido
+    var c = ac(); if (!c) return; var t0 = c.currentTime, len = Math.ceil(c.sampleRate * 1.2), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(); src.buffer = buf; var f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(120, t0); f.frequency.exponentialRampToValueAtTime(2400, t0 + 1.1);
+    var g = c.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.12, t0 + .15); g.gain.exponentialRampToValueAtTime(.0001, t0 + 1.2);
+    src.connect(f).connect(g).connect(c.destination); src.start(t0); src.stop(t0 + 1.3);
+    [262, 330, 392, 523].forEach(function (fq, i) { tone(fq, 1.3, .35 + i * .05, .05); });
+  }
   function startCall() {
     if (startBtn.classList.contains('connecting') || document.body.classList.contains('active')) return;
     ac();
     startBtn.classList.add('connecting');
-    startLabel.textContent = 'Conectando...';
-    statusEl.textContent = 'Preparando sesión...';
-    stage.classList.add('listening');
-    ringback(0.2); ringback(2.0);
-    setTimeout(function () { statusEl.textContent = 'Conectando con el agente...'; }, 1100);
-    setTimeout(function () { statusEl.textContent = 'Conectado'; connected(); }, 3300);
-    setTimeout(function () { goActive(); audio.currentTime = startAt; audio.play().catch(function () {}); }, 4000);
+    // 1) fluido con la marca "Wrapped" desde el botón
+    var r = startBtn.getBoundingClientRect(), st = stage.getBoundingClientRect(), k = st.width / 1920;
+    liquidFrom((r.left + r.width / 2 - st.left) / k, (r.top + r.height / 2 - st.top) / k);
+    stage.classList.add('intro'); whoosh();
+    setTimeout(function () { stage.classList.add('intro-out'); }, 2500);
+    // 2) al retirarse el fluido, la llamada se conecta como en la app
+    setTimeout(function () {
+      stage.classList.remove('intro'); stage.classList.remove('intro-out');
+      startLabel.textContent = 'Conectando...';
+      statusEl.textContent = 'Preparando sesión...';
+      stage.classList.add('listening');
+      ringback(0.2); ringback(2.0);
+      setTimeout(function () { statusEl.textContent = 'Conectando con el agente...'; }, 1100);
+      setTimeout(function () { statusEl.textContent = 'Conectado'; connected(); }, 3300);
+      setTimeout(function () { goActive(); audio.currentTime = startAt; audio.play().catch(function () {}); }, 4000);
+    }, 3200);
   }
   startBtn.addEventListener('click', startCall);
   $('orb').addEventListener('click', startCall);
@@ -618,7 +679,7 @@ body.clean #ctrl{display:none}
   seek.addEventListener('change', function () { audio.currentTime = parseFloat(seek.value); seeking = false; if (!document.body.classList.contains('active')) goActive(); });
   audio.addEventListener('loadedmetadata', function () { seek.max = audio.duration; DUR = audio.duration; $('goal').textContent = 'Meta: ' + fmtClock(audio.duration); });
   audio.addEventListener('play', function () { pp.textContent = 'Pausa'; });
-  audio.addEventListener('pause', function () { pp.textContent = 'Reproducir'; });
+  audio.addEventListener('pause', function () { if (!autoPaused) pp.textContent = 'Reproducir'; });
   addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); pp.click(); } });
 
   requestAnimationFrame(update);
