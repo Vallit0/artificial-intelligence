@@ -48,8 +48,15 @@ export interface WrappedMomento {
 
 export const wrapped2026 = {
   anio: 2026,
+  /** Marca de la pieza: "Wrapped" grande y la academia debajo. */
+  marca: "Wrapped",
+  marcaSub: "Academia de la Excelencia",
   organizacion: "Centro de Negocios · Academia de la Excelencia",
   titulo: "Torneo de la Excelencia",
+  /** Texto que acompaña al enlace al compartir en redes. */
+  compartir: {
+    texto: "Así fue el Torneo de la Excelencia 2026 con Margarita, nuestra coach de IA. #AcademiaDeLaExcelencia #CentroDeNegocios",
+  },
   coach: {
     nombre: "Margarita",
     rol: "Tu coach de IA",
