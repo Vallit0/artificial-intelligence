@@ -1,0 +1,3 @@
+Íconos 3D de esta carpeta: Microsoft Fluent Emoji (https://github.com/microsoft/fluentui-emoji)
+Licencia MIT. Copyright (c) Microsoft Corporation.
+Se usan como elementos decorativos (estilo claymorphism) en la página /wrapped.
