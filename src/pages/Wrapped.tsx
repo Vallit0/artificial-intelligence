@@ -14,8 +14,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import ShareSheet from "@/components/wrapped/ShareSheet";
-import type { ShareCardBrand, ShareCardSpec } from "@/lib/wrapped-share-card";
+import ShareSheet, { type ShareItem } from "@/components/wrapped/ShareSheet";
+import type { ShareCardBrand } from "@/lib/wrapped-share-card";
 
 /**
  * /wrapped — "Wrapped" del Torneo de la Excelencia (estilo Spotify Wrapped),
@@ -139,7 +139,7 @@ function Slide({ children, active, label, className, blobs, hint = "Desliza haci
         {children}
       </motion.div>
       {hint && (
-        <div className="absolute left-0 right-0 z-10 text-center text-[11px] uppercase tracking-[0.14em] text-muted-foreground pointer-events-none" style={{ bottom: "calc(18px + env(safe-area-inset-bottom, 0px))" }}>
+        <div className="absolute left-0 right-0 z-10 text-center text-[11px] uppercase tracking-[0.14em] text-muted-foreground pointer-events-none" style={{ bottom: "calc(60px + env(safe-area-inset-bottom, 0px))" }}>
           {hint}
           <motion.div animate={reduced ? undefined : { y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}><ChevronDown className="w-4 h-4 mx-auto mt-0.5" /></motion.div>
         </div>
@@ -502,6 +502,17 @@ function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[
   );
 }
 
+/** Botón "Compartir" de cada pantalla (abajo a la izquierda, misma fila que los controles). */
+function SlideShare({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="absolute left-3 z-30" style={{ bottom: "calc(14px + env(safe-area-inset-bottom, 0px))" }}>
+      <Button type="button" variant="outline" size="sm" onClick={onClick} className="rounded-full h-10 px-3.5 bg-card/90 backdrop-blur shadow-sm font-bold">
+        <Share2 className="w-4 h-4 mr-1.5" /> Compartir
+      </Button>
+    </div>
+  );
+}
+
 /* ====================================================================== */
 
 export default function Wrapped() {
@@ -598,22 +609,27 @@ export default function Wrapped() {
   /* ---- compartir (imagen formato historia de la pantalla actual) ---- */
   const [shareOpen, setShareOpen] = useState(params.get("share") === "1");
   const shareUrl = useMemo(() => `${window.location.origin}/wrapped`, []);
-  const brand = useMemo<ShareCardBrand>(() => ({ logoSrc: logoSenoriales, marca: `${W.marca} · ${W.marcaSub}`, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, "") }), [shareUrl]);
-  const shareSpec = useMemo<ShareCardSpec>(() => {
+  const brand = useMemo<ShareCardBrand>(() => ({ logoSrc: logoSenoriales, marca: W.marca, marcaSub: W.marcaSub, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, "") }), [shareUrl]);
+  const shareItems = useMemo<ShareItem[]>(() => {
     const top = W.escenarios[0];
-    const gi = active - 5;
-    if (active === 1) return { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`) };
-    if (active === 2) return { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`] };
-    if (active === 3) return { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`) };
-    if (active === 4) return { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`) };
-    if (gi >= 0 && gi < ganadores.length) {
-      const g = ganadores[gi];
-      return { eyebrow: `${PLACE[g.lugar].label} · ${g.sede}`, headline: g.nombre, sub: PLACE[g.lugar].corto, lines: [`“${g.cita}”`], photo: { src: g.foto, initials: initials(g.nombre) }, accent: g.lugar === 1 ? "#e2a53a" : g.lugar === 2 ? "#6f6a85" : "#f08a6b" };
-    }
-    if (active === 5 + ganadores.length) return { eyebrow: "El podio", headline: `${W.titulo} ${W.anio}`, lines: [...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${g.lugar}. ${g.nombre} · ${g.sede}`) };
-    if (active === slideCount - 1) return { eyebrow: "Margarita, tu coach de IA", headline: W.cierre.despedida, lines: [W.cierre.adelanto] };
-    return { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro] };
-  }, [active, ganadores, slideCount]);
+    const items: ShareItem[] = [
+      { label: "Portada", spec: { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro] } },
+      { label: "El camino", spec: { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`) } },
+      { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`] } },
+      { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`) } },
+      { label: "Frases", spec: { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`) } },
+      ...ganadores.map((g) => ({
+        label: `${PLACE[g.lugar].corto}`,
+        spec: { eyebrow: `${PLACE[g.lugar].label} · ${g.sede}`, headline: g.nombre, sub: PLACE[g.lugar].corto, lines: [`“${g.cita}”`], photo: { src: g.foto, initials: initials(g.nombre) }, accent: g.lugar === 1 ? "#e2a53a" : g.lugar === 2 ? "#6f6a85" : "#f08a6b" },
+      })),
+      { label: "Podio", spec: { eyebrow: "El podio", headline: `${W.titulo} ${W.anio}`, lines: [...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${g.lugar}. ${g.nombre} · ${g.sede}`) } },
+    ];
+    if (hayMomentos) items.push({ label: "Momentos", spec: { eyebrow: "Momentos", headline: "Lo que vivimos", lines: [`${W.titulo} ${W.anio}`] } });
+    items.push({ label: "Cierre", spec: { eyebrow: "Margarita, tu coach de IA", headline: W.cierre.despedida, lines: [W.cierre.adelanto] } });
+    return items;
+  }, [ganadores, hayMomentos]);
+  const [shareIndex, setShareIndex] = useState(0);
+  const openShare = useCallback((i: number) => { setShareIndex(i); setShareOpen(true); }, []);
 
   const celebrarCierre = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (reduced) return;
@@ -622,7 +638,9 @@ export default function Wrapped() {
 
   let idx = 0;
   const next = () => idx++;
-  const sec = "min-h-full flex flex-col snap-start snap-always";
+  const sec = "relative min-h-full flex flex-col snap-start snap-always";
+  /** Botón de compartir para la sección recién numerada (idx ya avanzó). */
+  const shareBtn = () => { const i = idx - 1; return <SlideShare onClick={() => openShare(i)} />; };
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background text-foreground" style={{ fontFamily: FONT }}>
@@ -653,12 +671,12 @@ export default function Wrapped() {
           <Button type="button" variant="outline" size="icon" onClick={() => setMuted((m) => !m)} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label={muted ? "Activar música" : "Silenciar"}>
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </Button>
-          <Button type="button" variant="outline" size="icon" onClick={() => setShareOpen(true)} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label="Compartir esta pantalla">
+          <Button type="button" variant="outline" size="icon" onClick={() => openShare(active)} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label="Compartir esta pantalla">
             <Share2 className="w-4 h-4" />
           </Button>
         </div>
 
-        <ShareSheet open={shareOpen} onOpenChange={setShareOpen} spec={shareSpec} brand={brand} shareUrl={shareUrl} shareText={W.compartir.texto} />
+        <ShareSheet open={shareOpen} onOpenChange={setShareOpen} items={shareItems} initialIndex={shareIndex} brand={brand} shareUrl={shareUrl} shareText={W.compartir.texto} />
 
         {/* Compuerta: el audio sólo arranca con un gesto del usuario */}
         <AnimatePresence>
@@ -703,6 +721,7 @@ export default function Wrapped() {
                 </Card>
               </motion.div>
             </Slide>
+            {shareBtn()}
           </section>
 
           {/* 1. El camino */}
@@ -721,33 +740,39 @@ export default function Wrapped() {
                 ))}
               </motion.ol>
             </Slide>
+            {shareBtn()}
           </section>
 
           {/* 2. Cifras reales (toca para revelar) */}
           <section data-slide={next()} className={sec}>
             <CifrasSlide active={active === 2} />
+            {shareBtn()}
           </section>
 
           {/* 3. Mini quiz + ranking de escenarios */}
           <section data-slide={next()} className={sec}>
             <EscenariosSlide active={active === 3} />
+            {shareBtn()}
           </section>
 
           {/* 4. Frases (toca para la siguiente) */}
           <section data-slide={next()} className={sec}>
             <FrasesSlide active={active === 4} />
+            {shareBtn()}
           </section>
 
           {/* 5-7. Ganadores (3º, 2º, 1º), cada uno se revela con un toque */}
           {ganadores.map((g, i) => (
             <section key={g.lugar} data-slide={next()} className={sec}>
               <WinnerSlide g={g} active={active === 5 + i} />
+              {shareBtn()}
             </section>
           ))}
 
           {/* Podio (toca para aplaudir) */}
           <section data-slide={next()} className={sec}>
             <PodioSlide active={active === 5 + ganadores.length} podio={podio} />
+            {shareBtn()}
           </section>
 
           {/* Momentos (sólo si hay fotos) */}
@@ -764,6 +789,7 @@ export default function Wrapped() {
                   ))}
                 </motion.div>
               </Slide>
+              {shareBtn()}
             </section>
           )}
 
@@ -789,7 +815,7 @@ export default function Wrapped() {
                 <Button type="button" onClick={celebrarCierre} className="rounded-full font-bold">
                   <PartyPopper className="w-4 h-4 mr-2" /> ¡Felicitar!
                 </Button>
-                <Button type="button" variant="outline" onClick={() => setShareOpen(true)} className="rounded-full font-bold">
+                <Button type="button" variant="outline" onClick={() => openShare(slideCount - 1)} className="rounded-full font-bold">
                   <Share2 className="w-4 h-4 mr-2" /> Compartir
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => scrollToSlide(0, !reduced)} className="rounded-full">
@@ -799,6 +825,7 @@ export default function Wrapped() {
               <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-28 max-h-[14vh] w-auto mt-1" />
               <motion.div variants={pop}><Marca size="sm" /></motion.div>
             </Slide>
+            {shareBtn()}
           </section>
         </div>
       </div>
