@@ -1,0 +1,20 @@
+presentacion/cierre-torneo/index.html
+  s_88157a1d44c732::t_8529b410a226f6 239-268,343-357,727-738,746,750,752,758
+  s_88157a1d44c732::t_167b27887e14e0 269-270,739-741,749
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b524e0ac76202904f5836df6503f59c910cb4ebe",
+  "prompts": {},
+  "sessions": {
+    "s_88157a1d44c732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9827104-4262-48e3-9feb-9b5961767dfe",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
