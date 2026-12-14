@@ -1,0 +1,27 @@
+src/lib/wrapped-share-card.ts
+  s_88157a1d44c732::t_c433fcf0f83f57 1-250
+src/components/wrapped/ShareSheet.tsx
+  s_88157a1d44c732::t_a80735b2fd38bf 103
+  s_88157a1d44c732::t_811f9bf92e2fa7 1-102,104-113,115-161
+  s_88157a1d44c732::t_fca73777962285 114
+src/data/wrapped2026.ts
+  s_88157a1d44c732::t_b10c217c23b79d 51-53,56-59
+src/pages/Wrapped.tsx
+  s_88157a1d44c732::t_b10c217c23b79d 17-18,33-34,163-197,251-252,255,533,598-616,642-643,656,661-662,668-670,693-694,792,799-800
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5783f64cd621f21d1f45a71dcd5a2d5843351df1",
+  "prompts": {},
+  "sessions": {
+    "s_88157a1d44c732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9827104-4262-48e3-9feb-9b5961767dfe",
+        "model": "unknown"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
