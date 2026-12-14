@@ -14,6 +14,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ShareSheet from "@/components/wrapped/ShareSheet";
+import type { ShareCardBrand, ShareCardSpec } from "@/lib/wrapped-share-card";
 
 /**
  * /wrapped — "Wrapped" del Torneo de la Excelencia (estilo Spotify Wrapped),
@@ -28,8 +30,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
  * de `src/data/wrapped2026.ts`.
  *
  * Parámetros de URL: `?auto=1` salta la compuerta (silenciado), `?slide=N`
- * arranca en una pantalla concreta y `?still=1` pinta todo sin animaciones ni
- * bloqueos "toca para revelar" (para capturas/QA).
+ * arranca en una pantalla concreta, `?still=1` pinta todo sin animaciones ni
+ * bloqueos "toca para revelar" (para capturas/QA) y `?share=1` abre la hoja de compartir.
  */
 
 const W = wrapped2026;
@@ -158,6 +160,41 @@ const H2 = ({ text, size = "clamp(28px, 8.5vw, 40px)", className }: { text: stri
   <Kinetic text={text} className={cn("font-black tracking-[-0.01em] text-foreground", className)} style={{ fontSize: size }} />
 );
 
+/** Logotipo de la pieza: "Wrapped" con degradado de marca que brilla, y la academia debajo. */
+function Marca({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
+  const reduced = useReducedMotion();
+  const big = { sm: "clamp(30px, 8vw, 36px)", md: "clamp(44px, 12vw, 56px)", lg: "clamp(56px, 15vw, 72px)" }[size];
+  const small = { sm: "text-[11px]", md: "text-[12px]", lg: "text-[13px]" }[size];
+  return (
+    <div className={cn("flex flex-col items-center text-center leading-none", className)}>
+      <motion.span
+        className="font-black tracking-[-0.03em] bg-clip-text text-transparent"
+        style={{ fontSize: big, backgroundImage: "linear-gradient(100deg, hsl(var(--primary)) 0%, hsl(var(--turquoise)) 35%, hsl(var(--lime)) 50%, hsl(var(--turquoise)) 65%, hsl(var(--primary)) 100%)", backgroundSize: "250% 100%" }}
+        animate={reduced ? undefined : { backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] }}
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {W.marca}
+      </motion.span>
+      <span className={cn("mt-1.5 font-bold uppercase tracking-[0.18em] text-primary", small)}>{W.marcaSub}</span>
+    </div>
+  );
+}
+
+/** Chispas que salen al revelar algo (decorativas, sin interacción). */
+function Sparkles2({ show }: { show: boolean }) {
+  const reduced = useReducedMotion();
+  if (!show || reduced) return null;
+  const pts = [[-40, -30], [50, -46], [-62, 24], [70, 18], [-10, -70], [20, 60]];
+  return (
+    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 z-20">
+      {pts.map(([x, y], i) => (
+        <motion.i key={i} className="absolute block w-2 h-2 rounded-full" style={{ background: ["hsl(var(--gold))", "hsl(var(--primary))", "hsl(var(--turquoise))", "hsl(var(--accent))"][i % 4] }}
+          initial={{ x: 0, y: 0, opacity: 1, scale: 0.4 }} animate={{ x: x * 2.2, y: y * 2.2, opacity: 0, scale: 1.6 }} transition={{ duration: 0.9, ease: "easeOut", delay: i * 0.04 }} />
+      ))}
+    </span>
+  );
+}
+
 /** Avatar del ganador: foto si existe; iniciales sobre degradado de marca si no. */
 function Foto({ g, size = 104, className }: { g: WrappedGanador; size?: number; className?: string }) {
   return (
@@ -211,9 +248,11 @@ function TapToReveal({ active, hint, children, onReveal }: { active: boolean; hi
   const [open, setOpen] = useState(STILL);
   const reduced = useReducedMotion();
   useEffect(() => { if (!active && !STILL) setOpen(false); }, [active]);
-  const reveal = () => { setOpen(true); onReveal?.(); };
+  const [burst, setBurst] = useState(false);
+  const reveal = () => { setOpen(true); setBurst(true); onReveal?.(); window.setTimeout(() => setBurst(false), 1000); };
   return (
     <motion.div variants={rise} className="relative">
+      <Sparkles2 show={burst} />
       <motion.div animate={{ opacity: open ? 1 : 0.35, filter: open ? "blur(0px)" : "blur(10px)", scale: open ? 1 : 0.98 }} transition={{ duration: 0.6, ease: EASE }} className={cn(!open && "pointer-events-none select-none")} aria-hidden={!open}>
         {children(open)}
       </motion.div>
@@ -491,7 +530,7 @@ export default function Wrapped() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = `${W.titulo} ${W.anio} · Wrapped`;
+    document.title = `${W.marca} ${W.marcaSub} · ${W.titulo} ${W.anio}`;
     return () => { document.title = prev; };
   }, []);
 
@@ -556,13 +595,25 @@ export default function Wrapped() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  const share = useCallback(async () => {
-    const url = window.location.href;
-    try {
-      if (navigator.share) await navigator.share({ title: `${W.titulo} ${W.anio} · Wrapped`, url });
-      else await navigator.clipboard.writeText(url);
-    } catch { /* cancelado */ }
-  }, []);
+  /* ---- compartir (imagen formato historia de la pantalla actual) ---- */
+  const [shareOpen, setShareOpen] = useState(params.get("share") === "1");
+  const shareUrl = useMemo(() => `${window.location.origin}/wrapped`, []);
+  const brand = useMemo<ShareCardBrand>(() => ({ logoSrc: logoSenoriales, marca: `${W.marca} · ${W.marcaSub}`, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, "") }), [shareUrl]);
+  const shareSpec = useMemo<ShareCardSpec>(() => {
+    const top = W.escenarios[0];
+    const gi = active - 5;
+    if (active === 1) return { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`) };
+    if (active === 2) return { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`] };
+    if (active === 3) return { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`) };
+    if (active === 4) return { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`) };
+    if (gi >= 0 && gi < ganadores.length) {
+      const g = ganadores[gi];
+      return { eyebrow: `${PLACE[g.lugar].label} · ${g.sede}`, headline: g.nombre, sub: PLACE[g.lugar].corto, lines: [`“${g.cita}”`], photo: { src: g.foto, initials: initials(g.nombre) }, accent: g.lugar === 1 ? "#e2a53a" : g.lugar === 2 ? "#6f6a85" : "#f08a6b" };
+    }
+    if (active === 5 + ganadores.length) return { eyebrow: "El podio", headline: `${W.titulo} ${W.anio}`, lines: [...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${g.lugar}. ${g.nombre} · ${g.sede}`) };
+    if (active === slideCount - 1) return { eyebrow: "Margarita, tu coach de IA", headline: W.cierre.despedida, lines: [W.cierre.adelanto] };
+    return { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro] };
+  }, [active, ganadores, slideCount]);
 
   const celebrarCierre = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (reduced) return;
@@ -588,7 +639,8 @@ export default function Wrapped() {
           <div className="mt-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <img src={logoSenoriales} alt="Centro de Negocios" className="h-8 w-auto" />
-              <span className="text-[13px] font-bold text-foreground leading-tight">Centro de Negocios</span>
+              <span className="text-[13px] font-black leading-tight bg-gradient-to-r from-primary via-turquoise to-lime bg-clip-text text-transparent">{W.marca}</span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground leading-tight hidden min-[380px]:inline">{W.marcaSub}</span>
             </div>
             <Badge variant="outline" className="rounded-full gap-1 border-border text-muted-foreground font-medium bg-card/80 backdrop-blur">
               <Trophy className="w-3 h-3 text-gold" /> {active + 1} / {slideCount}
@@ -601,19 +653,21 @@ export default function Wrapped() {
           <Button type="button" variant="outline" size="icon" onClick={() => setMuted((m) => !m)} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label={muted ? "Activar música" : "Silenciar"}>
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </Button>
-          <Button type="button" variant="outline" size="icon" onClick={share} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label="Compartir">
+          <Button type="button" variant="outline" size="icon" onClick={() => setShareOpen(true)} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label="Compartir esta pantalla">
             <Share2 className="w-4 h-4" />
           </Button>
         </div>
+
+        <ShareSheet open={shareOpen} onOpenChange={setShareOpen} spec={shareSpec} brand={brand} shareUrl={shareUrl} shareText={W.compartir.texto} />
 
         {/* Compuerta: el audio sólo arranca con un gesto del usuario */}
         <AnimatePresence>
           {!started && (
             <motion.div key="gate" exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.5 }} className="absolute inset-0 z-40 grid place-items-center bg-card/95 backdrop-blur-md">
               <motion.div variants={stagger(0.12)} initial="hidden" animate="show" className="flex flex-col items-center gap-3 text-center px-8">
-                <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-36 max-h-[18vh] w-auto" />
-                <motion.p variants={rise} className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary max-w-full text-balance">{W.organizacion}</motion.p>
-                <Kinetic text={`${W.titulo} ${W.anio}`} className="justify-center font-black text-foreground text-balance" style={{ fontSize: "clamp(28px, 8vw, 38px)" }} />
+                <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-32 max-h-[16vh] w-auto" />
+                <motion.div variants={pop}><Marca size="lg" /></motion.div>
+                <Kinetic text={`${W.titulo} ${W.anio}`} className="justify-center font-bold text-foreground text-balance" style={{ fontSize: "clamp(20px, 5.5vw, 26px)" }} />
                 <motion.div variants={pop} className="mt-1"><MargaritaTocable size="md" /></motion.div>
                 <motion.p variants={rise} className="text-[15px] text-muted-foreground max-w-[30ch]">¿Están listos? Suban el volumen y toquen <strong className="text-foreground">Empezar</strong>.</motion.p>
                 <motion.div variants={rise} className="flex flex-col items-center gap-2 mt-1">
@@ -636,8 +690,8 @@ export default function Wrapped() {
           {/* 0. Portada */}
           <section data-slide={next()} className={sec}>
             <Slide active={active === 0 && started} label="Portada" blobs={["bg-primary", "bg-lime"]} hint="Desliza hacia abajo para empezar">
-              <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-32 max-h-[16vh] w-auto self-center" />
-              <Eyebrow className="self-center">{W.organizacion}</Eyebrow>
+              <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-28 max-h-[14vh] w-auto self-center" />
+              <motion.div variants={pop} className="self-center"><Marca size="md" /></motion.div>
               <motion.div variants={rise} className="font-black leading-[.9] tracking-[-0.04em] bg-gradient-to-r from-primary via-turquoise to-lime bg-clip-text text-transparent" style={{ fontSize: "clamp(72px, 23vw, 112px)" }}>
                 {W.anio}
               </motion.div>
@@ -735,15 +789,15 @@ export default function Wrapped() {
                 <Button type="button" onClick={celebrarCierre} className="rounded-full font-bold">
                   <PartyPopper className="w-4 h-4 mr-2" /> ¡Felicitar!
                 </Button>
-                <Button type="button" variant="outline" onClick={share} className="rounded-full font-bold">
+                <Button type="button" variant="outline" onClick={() => setShareOpen(true)} className="rounded-full font-bold">
                   <Share2 className="w-4 h-4 mr-2" /> Compartir
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => scrollToSlide(0, !reduced)} className="rounded-full">
                   <RotateCcw className="w-4 h-4 mr-2" /> Ver de nuevo
                 </Button>
               </motion.div>
-              <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-32 max-h-[15vh] w-auto mt-1" />
-              <motion.p variants={rise} className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{W.organizacion}</motion.p>
+              <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-28 max-h-[14vh] w-auto mt-1" />
+              <motion.div variants={pop}><Marca size="sm" /></motion.div>
             </Slide>
           </section>
         </div>
