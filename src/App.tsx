@@ -19,6 +19,7 @@ import CoachCenter from "./pages/CoachCenter";
 import IntroMargarita from "./pages/IntroMargarita";
 import ProductosCremacion from "./pages/ProductosCremacion";
 import DudasCremacion from "./pages/DudasCremacion";
+import Wrapped from "./pages/Wrapped";
 import CremacionRevealOverlay from "@/components/cremacion/CremacionRevealOverlay";
 import TourRunner from "@/components/onboarding/TourRunner";
 import TutorialCenter from "@/components/onboarding/TutorialCenter";
@@ -68,6 +69,9 @@ const AppRoutes = () => (
 
     {/* Video de presentación de Margarita (misma UI, auto-reproducible) */}
     <Route path="/intro" element={<IntroMargarita />} />
+
+    {/* "Wrapped" del Torneo de la Excelencia: resumen tipo historias, público para compartir por link */}
+    <Route path="/wrapped" element={<Wrapped />} />
     
     {/* Practice can be accessed by anyone (free tier) or authenticated users */}
     <Route path="/practice" element={<Practice />} />

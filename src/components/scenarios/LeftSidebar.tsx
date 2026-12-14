@@ -14,6 +14,7 @@ import {
   HelpCircle,
   Search,
   MessageCircleQuestion,
+  Trophy,
 } from "lucide-react";
 import { CREMACION_ACCENT_BG, CremacionIcon } from "@/lib/cremacion-theme";
 import logoSenoriales from "@/assets/logo-senoriales.png";
@@ -65,6 +66,7 @@ const LeftSidebar = () => {
   const baseItems = isCremacion ? cremacionItems : isLevel2 ? level2Items : level1Items;
   const navItems: NavItem[] = [
     ...baseItems,
+    { icon: Trophy, label: "Torneo 2026", href: "/wrapped" },
     ...(canSeePanel
       ? [
           { icon: Settings, label: isAdmin ? "Admin" : "Mis Alumnos", href: "/admin" },
