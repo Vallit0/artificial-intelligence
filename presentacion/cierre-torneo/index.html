@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cierre del Torneo de la Excelencia 2026 · Margarita</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/*
+  Video de cierre del Torneo de la Excelencia 2026 (1920×1080, estilo app).
+  Arranca como una llamada en la interfaz de Margarita: píldora del agente,
+  orbe, "Toca para iniciar" → "Conectando con el agente…" → "Conectado", y
+  después la narración con transcripción en vivo (karaoke), temporizador y
+  controles de llamada. Tipografía Roboto, superficies claymorphism.
+
+  Parámetros: ?clean=1 (sin controles, para OBS) · ?t=63 (arranca en ese
+  segundo, al pulsar) · ?still=1&t=N (fotograma fijo, sin audio) · ?call=1
+  (simula la conexión al cargar).
+  narracion.mp3 = toma 2 (voz Maya); words.js = transcripción por palabra.
+*/
+:root{
+  --bg:#f6f4fb; --card:#ffffff; --ink:#231f3a; --muted:#6f6a85; --border:#e8e4f2; --muted-bg:#ece8f5;
+  --primary:#7a52d1; --turq:#3fb8af; --lime:#8bc53f; --gold:#e2a53a; --coral:#f08a6b; --red:#ef4444;
+  --font:'Roboto','Segoe UI',system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:var(--ink);overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;margin:-540px 0 0 -960px;transform-origin:center;background:var(--bg);overflow:hidden}
+
+/* manchas suaves de fondo */
+.bg{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;animation:drift 18s ease-in-out infinite}
+.bg.a{width:900px;height:900px;left:-240px;top:-300px;background:var(--primary);opacity:.18}
+.bg.b{width:800px;height:800px;right:-200px;bottom:-320px;background:var(--turq);opacity:.18;animation-delay:-6s}
+.bg.c{width:600px;height:600px;right:300px;top:-260px;background:var(--lime);opacity:.14;animation-delay:-11s}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,30px) scale(1.08)}}
+
+/* ---------- claymorphism ---------- */
+.clay{background:linear-gradient(145deg,#ffffff 0%,#f6f3fc 100%);border-radius:36px;box-shadow:0 28px 56px -26px rgba(46,45,130,.32),inset -10px -10px 22px rgba(122,82,209,.12),inset 10px 10px 22px rgba(255,255,255,1)}
+.clay-pill{border-radius:999px;background:rgba(122,82,209,.10);color:var(--primary);box-shadow:inset -4px -4px 8px rgba(122,82,209,.16),inset 4px 4px 8px rgba(255,255,255,.95),0 10px 20px -12px rgba(46,45,130,.35)}
+.clay-btn{box-shadow:inset -8px -8px 16px rgba(0,0,0,.2),inset 8px 8px 16px rgba(255,255,255,.35),0 22px 40px -16px rgba(122,82,209,.65)}
+.clay-blob{position:absolute;pointer-events:none;background:linear-gradient(145deg,#ffffff 0%,#ece6fa 100%);box-shadow:inset -16px -16px 32px rgba(46,45,130,.12),inset 16px 16px 32px rgba(255,255,255,.95),0 30px 50px -28px rgba(46,45,130,.3);animation:blob 10s ease-in-out infinite}
+@keyframes blob{0%,100%{border-radius:42% 58% 55% 45% / 50% 40% 60% 50%;transform:scale(1)}50%{border-radius:55% 45% 42% 58% / 45% 55% 45% 55%;transform:scale(1.05)}}
+.deco{position:absolute;pointer-events:none;filter:drop-shadow(0 18px 24px rgba(46,45,130,.28));animation:floaty 4.6s ease-in-out infinite;opacity:0;transition:opacity .6s var(--ease)}
+.deco.on{opacity:1}
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -12px}}
+
+/* ---------- cabecera estilo app ---------- */
+#top{position:absolute;left:64px;right:64px;top:40px;display:flex;align-items:center;justify-content:space-between;z-index:3}
+#top .brand{display:flex;align-items:center;gap:16px}
+#top .brand img{height:56px}
+#top .brand .w{font-weight:900;font-size:30px;letter-spacing:-.02em;background:linear-gradient(100deg,var(--primary),var(--turq) 60%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+#top .brand .a{font-weight:700;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-left:4px}
+#top .pill{font-size:18px;font-weight:700;padding:12px 22px;display:flex;align-items:center;gap:10px}
+#top .pill i{width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 6px rgba(139,197,63,.18)}
+
+/* ---------- columna de llamada (izquierda) ---------- */
+#call{position:absolute;left:0;top:0;width:1920px;height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;z-index:2;transition:width .9s var(--ease)}
+.active #call{width:900px}
+#agent{display:flex;align-items:center;gap:12px;font-weight:700;font-size:22px;padding:12px 24px}
+#agent svg{width:22px;height:22px;color:var(--muted)}
+#persona{font-size:14px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:rgba(111,106,133,.75)}
+#talkto{font-size:22px;font-weight:700;color:var(--muted)}
+#status{font-size:22px;color:var(--muted);min-height:30px;transition:opacity .3s}
+#timer{display:none;flex-direction:column;align-items:center;gap:10px}
+#timer .t{display:flex;align-items:center;gap:10px;font-size:40px;font-weight:600;font-variant-numeric:tabular-nums}
+#timer .t svg{width:30px;height:30px;color:var(--turq)}
+#timer .bar{width:300px;height:12px;border-radius:999px;background:var(--muted-bg);overflow:hidden;box-shadow:inset 3px 3px 6px rgba(46,45,130,.12)}
+#timer .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--turq),var(--primary));border-radius:999px;transition:width .5s}
+#timer .goal{font-size:16px;color:var(--muted)}
+.active #timer{display:flex}
+.active #status,.active #start,.active #agent{display:none}
+#persona,#talkto{display:none}
+.active #persona,.active #talkto{display:block}
+
+/* orbe energía (AICompanionOrb energy) */
+#orbWrap{position:relative;width:420px;height:420px;display:grid;place-items:center}
+#orbWrap .wave{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(0,245,212,.14) 0%,transparent 70%)}
+#orbWrap .wave.a{width:460px;height:460px;animation:wave 2.6s ease-in-out infinite alternate}
+#orbWrap .wave.b{width:390px;height:390px;background:radial-gradient(circle,rgba(139,92,246,.16) 0%,transparent 70%);animation:wave 3.1s ease-in-out infinite alternate}
+#orb{position:relative;width:300px;height:300px;border-radius:50%;overflow:hidden;cursor:pointer;background:radial-gradient(circle at 40% 40%,#06b6d4,#7c3aed,#059669);background-size:300% 300%;animation:grad 5s ease-in-out infinite;box-shadow:0 0 90px rgba(6,182,212,.3);transition:box-shadow .3s}
+#orb .aurora{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0%,rgba(0,245,212,.4) 25%,transparent 50%,rgba(168,85,247,.4) 75%,transparent 100%);animation:spin 6s linear infinite;opacity:.6}
+#orb .spec{position:absolute;width:150px;height:105px;top:30px;left:45px;background:radial-gradient(ellipse,rgba(255,255,255,.3) 0%,transparent 70%);filter:blur(4px)}
+.talk #orb{background:radial-gradient(circle at 40% 40%,#22d3ee,#a855f7,#06d6a0,#3b82f6);background-size:300% 300%;animation:grad .8s ease-in-out infinite,core .3s ease-in-out infinite alternate;box-shadow:0 0 150px rgba(34,211,238,.5),0 0 300px rgba(139,92,246,.2)}
+.talk #orb .aurora{animation-duration:1s}
+.listening #orb{animation:grad 3s ease-in-out infinite,breath 2s ease-in-out infinite}
+.listening #orbWrap .wave.a{animation-duration:.9s}
+@keyframes grad{0%,100%{background-position:0% 50%}33%{background-position:100% 0%}66%{background-position:50% 100%}}
+@keyframes wave{from{transform:scale(1);opacity:.4}to{transform:scale(1.2);opacity:.7}}
+@keyframes core{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes breath{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* botón iniciar (StartPracticeButton) */
+#start{width:380px;height:190px;border:0;border-radius:36px;background:linear-gradient(145deg,#f6b19a,#f08a6b);color:var(--ink);cursor:pointer;font-family:var(--font);transition:transform .25s var(--ease),opacity .3s}
+#start:hover{transform:scale(1.04)}
+#start h1{margin:0 0 8px;font-size:26px;font-weight:700}
+#start p{margin:0;font-size:17px;color:rgba(35,31,58,.75)}
+#start.connecting{pointer-events:none;opacity:.7}
+
+/* controles (VoiceControls) */
+#controls{display:flex;gap:40px;margin-top:10px;opacity:0;transition:opacity .6s}
+.active #controls{opacity:1}
+#controls button{width:84px;height:84px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--muted-bg);color:var(--ink);box-shadow:inset -6px -6px 12px rgba(46,45,130,.12),inset 6px 6px 12px #fff,0 14px 24px -14px rgba(46,45,130,.4)}
+#controls button.end{background:linear-gradient(145deg,#f87171,#ef4444);color:#fff;box-shadow:inset -6px -6px 12px rgba(0,0,0,.18),inset 6px 6px 12px rgba(255,255,255,.35),0 10px 30px rgba(239,68,68,.45)}
+#controls svg{width:34px;height:34px}
+
+/* ---------- panel derecho: transcripción + tarjetas ---------- */
+#panel{position:absolute;left:920px;top:150px;width:920px;height:870px;z-index:2;display:flex;flex-direction:column;gap:22px;opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.active #panel{opacity:1;transform:none}
+#eyebrow{display:inline-flex;align-self:flex-start;font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:10px 20px;opacity:0;transform:translateY(8px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+#eyebrow.on{opacity:1;transform:none}
+#transcript{flex:1;min-height:0;padding:0;overflow:hidden;display:flex;flex-direction:column}
+#transcript .head{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);font-size:16px;font-weight:500;color:var(--muted)}
+#transcript .head b{display:flex;align-items:center;gap:10px;font-weight:500}
+#transcript .head b i{width:10px;height:10px;border-radius:50%;background:var(--lime);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+#bubbles{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:26px 28px;overflow:hidden}
+.bubble{max-width:88%;align-self:flex-start;padding:18px 24px;border-radius:26px;border-bottom-left-radius:10px;background:var(--muted-bg);font-size:30px;line-height:1.3;font-weight:500;color:var(--ink);box-shadow:inset -4px -4px 10px rgba(46,45,130,.08),inset 4px 4px 10px rgba(255,255,255,.9);animation:bubbleIn .45s var(--ease)}
+.bubble.old{opacity:.55;font-size:26px}
+.bubble.older{opacity:.3;font-size:22px}
+@keyframes bubbleIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.bubble .w{color:rgba(111,106,133,.5);transition:color .12s}
+.bubble .w.on{color:var(--ink)}
+.bubble .w.now{color:var(--primary)}
+.bubble .w.hi.on{color:var(--turq);font-weight:700}
+.bubble .w.name.on{font-weight:900;color:var(--primary)}
+#cards{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;align-content:flex-end;min-height:120px}
+.card{padding:20px 26px;opacity:0;transform:translateY(16px) scale(.96);transition:opacity .55s var(--ease),transform .55s var(--ease);border-radius:28px}
+.card.on{opacity:1;transform:none}
+.card.dim{opacity:.55}
+.card .k{font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--turq)}
+.card .v{font-size:24px;font-weight:700;color:var(--ink);margin-top:4px}
+.card.win{display:flex;align-items:center;gap:18px;padding:18px 26px 18px 20px}
+.card.win img{width:72px;height:72px;filter:drop-shadow(0 10px 14px rgba(46,45,130,.25))}
+.card.win .v{font-size:28px;margin:0}
+.card.win .k{margin-top:4px}
+.card.w1 .k{color:var(--gold)}.card.w2 .k{color:var(--muted)}.card.w3 .k{color:var(--coral)}
+
+/* confeti */
+#confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+#confetti i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;opacity:0}
+#confetti.go i{animation:fall linear forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:1;transform:translateY(1150px) rotate(720deg)}}
+
+/* progreso */
+#bar{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,var(--lime),var(--turq),var(--primary));width:0;z-index:5}
+
+/* cierre: llamada finalizada */
+#outro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(246,244,251,.92);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity 1s var(--ease);z-index:6}
+#outro.on{opacity:1}
+#outro .box{padding:70px 90px;display:flex;flex-direction:column;align-items:center;gap:18px}
+#outro .end{font-size:16px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+#outro .big{font-size:104px;font-weight:900;line-height:1.02;letter-spacing:-.02em;background:linear-gradient(100deg,var(--primary),var(--turq) 50%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+#outro .sub{font-size:26px;color:var(--muted)}
+#outro .sub b{color:var(--ink)}
+#outro img.logo{height:110px;margin-top:10px}
+#outro .wr{font-weight:900;font-size:40px;letter-spacing:-.02em;background:linear-gradient(100deg,var(--primary),var(--turq) 60%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+#outro .wr small{display:block;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--primary);-webkit-text-fill-color:var(--primary);margin-top:6px;font-weight:700}
+
+/* ---------- motion graphics ---------- */
+/* visualizador de voz bajo el orbe */
+#viz{display:flex;align-items:flex-end;gap:7px;height:46px;margin-top:-6px;opacity:0;transition:opacity .5s}
+.active #viz{opacity:1}
+#viz i{display:block;width:8px;height:8px;border-radius:999px;background:linear-gradient(180deg,var(--primary),var(--turq));transition:height .25s}
+.talk #viz i{animation:vz .55s ease-in-out infinite alternate}
+.talk #viz i:nth-child(1){animation-duration:.62s}.talk #viz i:nth-child(2){animation-duration:.48s}.talk #viz i:nth-child(3){animation-duration:.7s}.talk #viz i:nth-child(4){animation-duration:.42s}.talk #viz i:nth-child(5){animation-duration:.66s}.talk #viz i:nth-child(6){animation-duration:.5s}.talk #viz i:nth-child(7){animation-duration:.58s}.talk #viz i:nth-child(8){animation-duration:.45s}.talk #viz i:nth-child(9){animation-duration:.64s}
+@keyframes vz{from{height:8px}to{height:46px}}
+
+/* título de capítulo: barre el panel derecho y se recoge */
+#chapter{position:absolute;left:920px;top:380px;width:920px;padding:44px 52px;display:flex;align-items:center;gap:34px;z-index:5;opacity:0;pointer-events:none}
+#chapter.on{animation:chap 2.6s var(--ease) forwards}
+#chapter img{width:150px;height:150px;filter:drop-shadow(0 18px 24px rgba(46,45,130,.3))}
+#chapter .big{font-size:84px;font-weight:900;letter-spacing:-.02em;line-height:1;background:linear-gradient(100deg,var(--primary),var(--turq) 60%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+#chapter .small{font-size:26px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+@keyframes chap{0%{opacity:0;transform:translateX(90px) scale(.96);clip-path:inset(0 100% 0 0 round 36px)}14%{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 36px)}74%{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 36px)}100%{opacity:0;transform:translateY(-40px) scale(.94);clip-path:inset(0 0 0 0 round 36px)}}
+
+/* revelación de ganador: número gigante + nombre + medalla */
+.reveal{position:absolute;left:920px;top:300px;width:920px;height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;opacity:0;pointer-events:none}
+.reveal.on{animation:rev 3.4s var(--ease) forwards}
+.reveal .burst{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(226,165,58,.35),rgba(226,165,58,0) 70%);animation:burst 1.4s var(--ease) forwards}
+.reveal img{width:190px;height:190px;filter:drop-shadow(0 22px 30px rgba(46,45,130,.3));animation:medal .9s var(--ease) both}
+.reveal .num{font-size:150px;font-weight:900;line-height:.9;letter-spacing:-.05em;color:var(--gold)}
+.reveal .num small{font-size:.32em;vertical-align:top;font-weight:700}
+.reveal.w2 .num{color:#8d879f}.reveal.w3 .num{color:var(--coral)}
+.reveal .nm{font-size:64px;font-weight:900;letter-spacing:-.02em;color:var(--ink);overflow:hidden;padding-bottom:.1em}
+.reveal .nm span{display:inline-block;animation:riseIn .7s var(--ease) both}
+.reveal .nm span:nth-child(2){animation-delay:.08s}.reveal .nm span:nth-child(3){animation-delay:.16s}
+.reveal .sd{font-size:22px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+@keyframes rev{0%{opacity:0;transform:scale(.92)}10%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(120px) scale(.6)}}
+@keyframes burst{from{transform:scale(.2);opacity:0}40%{opacity:1}to{transform:scale(1.6);opacity:0}}
+@keyframes medal{from{transform:scale(.3) rotate(-30deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}to{transform:none;opacity:1}}
+@keyframes riseIn{from{transform:translateY(110%);opacity:0}to{transform:none;opacity:1}}
+.active.revealing #transcript,.active.revealing #cards,.active.chaptering #transcript,.active.chaptering #cards,.active.chaptering #route{filter:blur(6px);opacity:.35;transition:filter .4s,opacity .4s}
+#transcript,#cards{transition:filter .5s,opacity .5s}
+
+/* ruta del torneo (13–47 s): 5 nodos que se encienden */
+#route{display:none;align-items:flex-start;gap:0;padding:6px 10px 0;position:relative}
+.timeline #route{display:flex}
+#route .node{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative}
+#route .node i{width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:inset -3px -3px 6px rgba(46,45,130,.18),inset 3px 3px 6px #fff,0 8px 14px -8px rgba(46,45,130,.4);border:3px solid var(--border);transition:all .5s;z-index:1}
+#route .node.on i{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 8px rgba(122,82,209,.16)}
+#route .node.now i{animation:ping 1.2s ease-out infinite}
+#route .node b{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;max-width:150px;transition:color .4s}
+#route .node.on b{color:var(--ink)}
+#route .line{position:absolute;left:7%;right:7%;top:14px;height:4px;background:var(--border);border-radius:4px}
+#route .line i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--primary),var(--turq));transition:width .6s var(--ease)}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(122,82,209,.45)}100%{box-shadow:0 0 0 18px rgba(122,82,209,0)}}
+
+/* tarjetas: entrada con rebote */
+.card.on{animation:cardPop .6s var(--ease)}
+@keyframes cardPop{0%{opacity:0;transform:translateY(18px) scale(.9)}70%{opacity:1;transform:translateY(-4px) scale(1.03)}100%{opacity:1;transform:none}}
+/* nombre pronunciado: salta */
+.bubble .w.name{display:inline-block}
+.bubble .w.name.now{animation:namePop .5s var(--ease)}
+@keyframes namePop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+/* colgar: fluido que cubre la pantalla antes del cierre */
+#liquid{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0}
+.ending #liquid{opacity:1}
+#liquid .goo{position:absolute;inset:0;filter:url(#goo)}
+#liquid i{position:absolute;left:512px;top:880px;width:4600px;height:4600px;margin:-2300px 0 0 -2300px;border-radius:46% 54% 52% 48% / 55% 45% 55% 45%;transform:scale(0)}
+.ending #liquid i{animation:drop 1.15s var(--ease) forwards}
+#liquid i:nth-child(1){background:var(--lime)}#liquid i:nth-child(2){background:var(--turq);animation-delay:.1s!important}#liquid i:nth-child(3){background:var(--primary);animation-delay:.2s!important}
+@keyframes drop{to{transform:scale(1);border-radius:50%}}
+#liquid .mark{position:absolute;inset:0;display:grid;place-items:center;opacity:0;color:#fff;text-align:center}
+.ending #liquid .mark{animation:markIn 1.8s var(--ease) .7s forwards}
+#liquid .mark b{display:block;font-size:150px;font-weight:900;letter-spacing:-.03em;line-height:1;text-shadow:0 14px 40px rgba(0,0,0,.25)}
+#liquid .mark small{display:block;font-size:26px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;margin-top:14px;opacity:.9}
+@keyframes markIn{0%{opacity:0;transform:scale(.7)}30%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.2)}}
+.ending #outro{transition-delay:2.2s}
+.ending #controls .end{animation:hang .6s var(--ease) forwards}
+@keyframes hang{to{transform:scale(1.25) rotate(135deg)}}
+
+/* controles del reproductor (ocultos con ?clean=1) */
+#ctrl{position:fixed;left:16px;bottom:16px;display:flex;gap:10px;align-items:center;font:600 14px var(--font);color:#fff;background:rgba(36,29,58,.9);padding:10px 14px;border-radius:12px;z-index:9}
+#ctrl button{font:inherit;color:var(--ink);background:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+#ctrl input{width:320px}
+body.clean #ctrl{display:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg a"></div><div class="bg b"></div><div class="bg c"></div>
+  <i class="clay-blob" style="width:260px;height:260px;left:-70px;top:600px;background:linear-gradient(145deg,#fff,#dff3f1)"></i>
+  <i class="clay-blob" style="width:220px;height:220px;right:-60px;top:40px;animation-delay:-4s"></i>
+
+  <div id="top">
+    <div class="brand"><img src="../../src/assets/logo-senoriales.png" alt=""><span class="w">Wrapped</span><span class="a">Academia de la Excelencia</span></div>
+    <div class="pill clay-pill"><i></i> Torneo de la Excelencia 2026</div>
+  </div>
+
+  <!-- íconos de arcilla contextuales -->
+  <img class="deco" id="d-mic" src="../../public/torneo-2026/clay/microfono.png" alt="" style="left:720px;top:190px;width:120px;rotate:12deg">
+  <img class="deco" id="d-cal" src="../../public/torneo-2026/clay/calendario.png" alt="" style="left:1760px;top:120px;width:130px;rotate:6deg">
+  <img class="deco" id="d-m3" src="../../public/torneo-2026/clay/medalla-3.png" alt="" style="left:1760px;top:120px;width:130px;rotate:8deg;animation-delay:-1s">
+  <img class="deco" id="d-m2" src="../../public/torneo-2026/clay/medalla-2.png" alt="" style="left:1760px;top:120px;width:130px;rotate:8deg;animation-delay:-2s">
+  <img class="deco" id="d-m1" src="../../public/torneo-2026/clay/medalla-1.png" alt="" style="left:1750px;top:110px;width:150px;rotate:8deg;animation-delay:-3s">
+  <img class="deco" id="d-tro" src="../../public/torneo-2026/clay/trofeo.png" alt="" style="left:1740px;top:110px;width:160px;rotate:-6deg">
+  <img class="deco" id="d-roc" src="../../public/torneo-2026/clay/cohete.png" alt="" style="left:1760px;top:120px;width:130px;rotate:-18deg">
+  <img class="deco" id="d-spk" src="../../public/torneo-2026/clay/chispas.png" alt="" style="left:80px;top:160px;width:110px;rotate:10deg;animation-delay:-2s">
+
+  <!-- columna de llamada -->
+  <div id="call">
+    <div id="agent" class="clay-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      Coach de Objeciones · Margarita
+    </div>
+    <div id="persona">Personaje · Margarita</div>
+    <div id="talkto">Hablando con Coach de Objeciones</div>
+
+    <div id="timer">
+      <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span id="clock">00:00:00</span></div>
+      <div class="bar"><i id="tbar"></i></div>
+      <div class="goal" id="goal">Meta: 00:03:07</div>
+    </div>
+
+    <div id="orbWrap">
+      <div class="wave a"></div><div class="wave b"></div>
+      <div id="orb"><div class="aurora"></div><div class="spec"></div></div>
+    </div>
+    <div id="viz"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div id="status">Toca para iniciar la llamada</div>
+    <button id="start" class="clay-btn" type="button"><h1>Práctica de Ventas</h1><p id="startLabel">Toca para iniciar</p></button>
+
+    <div id="controls">
+      <button type="button" aria-label="Silenciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+      <button type="button" class="end" aria-label="Finalizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="rotate:135deg"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- panel derecho -->
+  <div id="panel">
+    <div id="eyebrow" class="clay-pill"></div>
+    <div id="transcript" class="clay">
+      <div class="head"><b><i></i> Transcripción en vivo</b><span id="phraseCount"></span></div>
+      <div id="bubbles"></div>
+    </div>
+    <div id="route"><div class="line"><i id="routeFill"></i></div></div>
+    <div id="cards"></div>
+  </div>
+
+  <div id="chapter" class="clay"><img id="chapIcon" src="" alt=""><div><div class="big" id="chapBig"></div><div class="small" id="chapSmall"></div></div></div>
+  <div class="reveal w3" id="rev0"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-3.png" alt=""><div class="num">3<small>er</small></div><div class="nm"><span>Cleo</span>&nbsp;<span>Echeverría</span></div><div class="sd">Tercer lugar · Mérida</div></div>
+  <div class="reveal w2" id="rev1"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-2.png" alt=""><div class="num">2<small>do</small></div><div class="nm"><span>Juan</span>&nbsp;<span>Pablo</span>&nbsp;<span>Castellanos</span></div><div class="sd">Segundo lugar · Tuxtla</div></div>
+  <div class="reveal w1" id="rev2"><i class="burst"></i><img src="../../public/torneo-2026/clay/medalla-1.png" alt=""><div class="num">1<small>ra</small></div><div class="nm"><span>Carol</span>&nbsp;<span>González</span></div><div class="sd">Campeona · División Élite de Guatemala</div></div>
+
+  <svg width="0" height="0" style="position:absolute"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11"/></filter></svg>
+  <div id="liquid"><div class="goo"><i></i><i></i><i></i></div><div class="mark"><div><b>Wrapped</b><small>Academia de la Excelencia</small></div></div></div>
+
+  <div id="confetti"></div>
+  <div id="bar"></div>
+
+  <div id="outro">
+    <div class="box clay">
+      <div class="end">Llamada finalizada · <span id="endDur">03:07</span></div>
+      <div class="big">¡Felicidades,<br>campeones!</div>
+      <div class="sub">Torneo de la Excelencia 2026 · <b>Centro de Negocios</b> · Academia de la Excelencia</div>
+      <img class="logo" src="../../src/assets/logo-senoriales.png" alt="">
+      <div class="wr">Wrapped<small>Academia de la Excelencia</small></div>
+    </div>
+  </div>
+</div>
+
+<div id="ctrl">
+  <button id="pp" type="button">Reproducir</button>
+  <input id="seek" type="range" min="0" max="187" step="0.1" value="0">
+  <span id="time">0:00</span>
+  <span style="opacity:.7">· ?clean=1 oculta esto · ?t=63 salta al segundo 63 · ?call=1 simula la conexión al cargar</span>
+</div>
+
+<script src="words.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var clean = q.get('clean') === '1';
+  var startAt = parseFloat(q.get('t') || '0') || 0;
+  var still = q.get('still') === '1';     // fotograma fijo en ?t (capturas)
+  var autoCall = q.get('call') === '1';   // simula la conexión al cargar (QA)
+  if (clean) document.body.classList.add('clean');
+
+  // ---- escala del lienzo 1920x1080 ----
+  var stage = document.getElementById('stage');
+  function fit() { stage.style.transform = 'scale(' + Math.min(innerWidth / 1920, innerHeight / 1080) + ')'; }
+  addEventListener('resize', fit); fit();
+
+  // ---- datos ----
+  var WORDS = window.WORDS || [];
+  var audio = new Audio('narracion.mp3');
+  audio.preload = 'auto';
+  var DUR = 187;
+
+  // Frases (grupos de palabras) para las burbujas: corte en . ! ? : y pausas largas; máx ~11 palabras.
+  var phrases = [];
+  (function () {
+    var sentences = [], cur = [];
+    for (var i = 0; i < WORDS.length; i++) {
+      var w = WORDS[i]; cur.push(i);
+      var endMark = /[.!?:]["»”]?$/.test(w.t);
+      var gap = i + 1 < WORDS.length ? WORDS[i + 1].s - w.e : 9;
+      if (endMark || gap > 1.1) { sentences.push(cur); cur = []; }
+    }
+    if (cur.length) sentences.push(cur);
+    function split(seg) {
+      if (seg.length <= 11) return [seg];
+      var mid = seg.length / 2, best = -1, bestD = 1e9;
+      for (var k = 2; k < seg.length - 2; k++) {
+        var t = WORDS[seg[k]].t;
+        if (/[,;—]$/.test(t) || t === '—') { var d = Math.abs(k + 1 - mid); if (d < bestD) { bestD = d; best = k; } }
+      }
+      if (best < 0) best = Math.floor(mid) - 1;
+      return split(seg.slice(0, best + 1)).concat(split(seg.slice(best + 1)));
+    }
+    sentences.forEach(function (sg) { split(sg).forEach(function (p) { phrases.push(p); }); });
+    for (var j = phrases.length - 1; j > 0; j--) {
+      if (phrases[j].length <= 2) { phrases[j - 1] = phrases[j - 1].concat(phrases[j]); phrases.splice(j, 1); }
+    }
+  })();
+
+  var HI = /^(19|2|9|17|23|agosto,?|septiembre,?|Prospección|Objeciones|Final,?|2027\.?)$/;
+  var NAMES = /^(Cleo|Echeverría\.?|Juan|Pablo,?|Castellanos\.?|Carol,?|González\.?|Margarita,?)$/;
+
+  // ---- escenas contextuales por tiempo (segundos de la narración) ----
+  var hitos = [
+    { at: 13.6, k: '19 de agosto', v: 'Elección de representantes' },
+    { at: 21.1, k: 'Rondas', v: 'Prospección · Objeciones' },
+    { at: 26.0, k: '2 de septiembre', v: 'Campeones de división' },
+    { at: 29.9, k: '9 y 17 de septiembre', v: 'Campeones de región' },
+    { at: 36.4, k: '23 de septiembre', v: 'Gran Final' }
+  ];
+  var winners = [
+    { at: 63.6, cls: 'w3', img: 'medalla-3', name: 'Cleo Echeverría', sede: '3er lugar · Mérida' },
+    { at: 92.9, cls: 'w2', img: 'medalla-2', name: 'Juan Pablo Castellanos', sede: '2do lugar · Tuxtla' },
+    { at: 129.6, cls: 'w1', img: 'medalla-1', name: 'Carol González', sede: 'Campeona · División Élite de Guatemala' }
+  ];
+  var eyebrows = [
+    { at: 0, text: 'Academia de la Excelencia', big: 'Margarita', small: 'Tu coach de IA', icon: 'microfono' },
+    { at: 13.0, text: 'El camino', big: 'El camino', small: 'Cinco fechas, un podio', icon: 'calendario' },
+    { at: 47.2, text: 'Tercer lugar · Mérida', big: 'Tercer lugar', small: 'Mérida', icon: 'medalla-3' },
+    { at: 78.4, text: 'Segundo lugar · Tuxtla', big: 'Segundo lugar', small: 'Tuxtla', icon: 'medalla-2' },
+    { at: 107.8, text: 'Campeona · División Élite de Guatemala', big: 'La campeona', small: 'División Élite de Guatemala', icon: 'medalla-1' },
+    { at: 147.4, text: 'Para todos los que compitieron', big: 'Para todos', small: 'Los que compitieron', icon: 'trofeo' },
+    { at: 170.1, text: 'Torneo de la Excelencia 2027', big: 'Nos vemos en 2027', small: 'Torneo de la Excelencia', icon: 'cohete' }
+  ];
+  var CHAPTER_DUR = 2.6, REVEAL_DUR = 3.4;
+  var decos = [
+    { id: 'd-mic', from: 0, to: 13 }, { id: 'd-spk', from: 0, to: 47 }, { id: 'd-cal', from: 13, to: 47 },
+    { id: 'd-m3', from: 47.2, to: 78.4 }, { id: 'd-m2', from: 78.4, to: 107.8 }, { id: 'd-m1', from: 107.8, to: 147.4 },
+    { id: 'd-tro', from: 147.4, to: 170.1 }, { id: 'd-roc', from: 170.1, to: 999 }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var chapter = document.getElementById('chapter');
+  function active() { return document.body.classList.contains('active'); }
+  var cardsEl = $('cards'), bubblesEl = $('bubbles'), eyebrowEl = $('eyebrow'), bar = $('bar'), outro = $('outro'), confettiEl = $('confetti');
+  var statusEl = $('status'), startBtn = $('start'), startLabel = $('startLabel'), clockEl = $('clock'), tbar = $('tbar'), countEl = $('phraseCount');
+
+  function card(h) {
+    var d = document.createElement('div');
+    d.className = 'card clay ' + (h.cls || '');
+    if (h.name) {
+      d.classList.add('win');
+      d.innerHTML = '<img src="../../public/torneo-2026/clay/' + h.img + '.png" alt=""><div><div class="v">' + h.name + '</div><div class="k">' + h.sede + '</div></div>';
+    } else {
+      d.innerHTML = '<div class="k">' + h.k + '</div><div class="v">' + h.v + '</div>';
+    }
+    return d;
+  }
+  var hitoEls = hitos.map(card), winEls = winners.map(card);
+  var routeEl = $('route'), routeNodes = hitos.map(function (h) {
+    var n = document.createElement('div'); n.className = 'node'; n.innerHTML = '<i></i><b>' + h.k + '</b>'; routeEl.appendChild(n); return n;
+  });
+  hitoEls.forEach(function (e) { cardsEl.appendChild(e); });
+  winEls.forEach(function (e) { cardsEl.appendChild(e); });
+
+  // confeti
+  (function () {
+    var colors = ['#e2a53a', '#f08a6b', '#17a2a2', '#8bc53f', '#7a52d1'];
+    for (var i = 0; i < 90; i++) {
+      var p = document.createElement('i');
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 1.2) + 's';
+      p.style.animationDuration = (2.6 + Math.random() * 1.6) + 's';
+      confettiEl.appendChild(p);
+    }
+  })();
+
+  // ---- sonidos de llamada (Web Audio, sin archivos) ----
+  var actx = null;
+  function ac() { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; if (!actx) actx = new AC(); if (actx.state === 'suspended') actx.resume(); return actx; }
+  function tone(f, dur, at, gain, type) {
+    var c = ac(); if (!c) return; var t0 = c.currentTime + (at || 0);
+    var o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain || 0.08, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function ringback(at) { [440, 480].forEach(function (f) { tone(f, 0.9, at, 0.05); }); }
+  function connected() { [660, 880, 1320].forEach(function (f, i) { tone(f, 0.28, i * 0.09, 0.09, 'triangle'); }); }
+  function hangup() { tone(520, 0.18, 0, 0.08, 'triangle'); tone(390, 0.28, 0.16, 0.08, 'triangle'); }
+
+  // ---- transcripción en burbujas ----
+  var curPhrase = -1, bubbleOf = {};
+  function wordsHtml(pi, allOn) {
+    return phrases[pi].map(function (wi) {
+      var w = WORDS[wi];
+      return '<span class="w' + (HI.test(w.t) ? ' hi' : '') + (NAMES.test(w.t) ? ' name' : '') + (allOn ? ' on' : '') + '" data-i="' + wi + '">' + w.t + '</span>';
+    }).join(' ');
+  }
+  function pushBubble(pi, allOn) {
+    var b = document.createElement('div');
+    b.className = 'bubble';
+    b.innerHTML = wordsHtml(pi, allOn);
+    bubblesEl.appendChild(b);
+    bubbleOf[pi] = b;
+    var kids = bubblesEl.children;
+    while (kids.length > 3) bubblesEl.removeChild(kids[0]);
+    for (var k = 0; k < kids.length; k++) kids[k].classList.remove('old', 'older');
+    if (kids.length >= 2) kids[kids.length - 2].classList.add('old');
+    if (kids.length >= 3) kids[kids.length - 3].classList.add('older');
+    return b;
+  }
+  function rebuildUpTo(pi) {
+    bubblesEl.innerHTML = ''; bubbleOf = {};
+    for (var i = Math.max(0, pi - 2); i < pi; i++) pushBubble(i, true);
+    if (pi >= 0) pushBubble(pi, false);
+  }
+  function setPhrase(pi) {
+    if (pi === curPhrase) return;
+    if (pi === curPhrase + 1 && pi >= 0 && bubbleOf[curPhrase]) {
+      Array.prototype.forEach.call(bubbleOf[curPhrase].querySelectorAll('.w'), function (s) { s.classList.add('on'); s.classList.remove('now'); });
+      pushBubble(pi, false);
+    } else rebuildUpTo(pi);
+    curPhrase = pi;
+    countEl.textContent = pi >= 0 ? (pi + 1) + ' / ' + phrases.length : '';
+  }
+
+  function fmtClock(t) { var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = Math.floor(t % 60); return [h, m, s].map(function (n) { return (n < 10 ? '0' : '') + n; }).join(':'); }
+
+  var confettiDone = false, seeking = false;
+  var seek = $('seek'), pp = $('pp');
+  function update() {
+    var t = still ? startAt : audio.currentTime;
+    bar.style.width = (t / (audio.duration || DUR) * 100) + '%';
+    if (document.body.classList.contains('active')) {
+      clockEl.textContent = fmtClock(t);
+      tbar.style.width = Math.min(100, t / DUR * 100) + '%';
+    }
+    var pi = -1;
+    for (var i = 0; i < phrases.length; i++) {
+      var first = WORDS[phrases[i][0]], last = WORDS[phrases[i][phrases[i].length - 1]];
+      if (t >= first.s - 0.25 && t <= last.e + 0.6) { pi = i; break; }
+      if (t < first.s - 0.25) break;
+    }
+    if (pi >= 0) setPhrase(pi);
+    var talking = false;
+    if (pi >= 0 && bubbleOf[pi]) {
+      var spans = bubbleOf[pi].querySelectorAll('.w');
+      for (var k = 0; k < spans.length; k++) {
+        var w = WORDS[spans[k].dataset.i];
+        var on = t >= w.s, now = t >= w.s && t <= w.e + 0.08;
+        spans[k].classList.toggle('on', on && !now);
+        spans[k].classList.toggle('now', now);
+        if (now) talking = true;
+      }
+    }
+    stage.classList.toggle('talk', talking);
+    var eb = null; eyebrows.forEach(function (e) { if (t >= e.at) eb = e; });
+    if (eb && eyebrowEl.textContent !== eb.text) { eyebrowEl.classList.remove('on'); eyebrowEl.textContent = eb.text; void eyebrowEl.offsetWidth; eyebrowEl.classList.add('on'); }
+    // título de capítulo (barrido) durante los primeros segundos de cada tramo
+    var chapOn = eb && active() && t >= eb.at && t < eb.at + CHAPTER_DUR;
+    if (chapOn && chapter.dataset.at !== String(eb.at)) {
+      chapter.dataset.at = String(eb.at);
+      $('chapBig').textContent = eb.big; $('chapSmall').textContent = eb.small; $('chapIcon').src = '../../public/torneo-2026/clay/' + eb.icon + '.png';
+      chapter.classList.remove('on'); void chapter.offsetWidth; chapter.classList.add('on');
+    }
+    if (!chapOn && !(eb && t >= eb.at && t < eb.at + CHAPTER_DUR)) { chapter.classList.remove('on'); chapter.dataset.at = ''; }
+    document.body.classList.toggle('chaptering', !!chapOn);
+    // revelación de ganadores
+    var revealing = false;
+    winners.forEach(function (w, i) {
+      var on = t >= w.at && t < w.at + REVEAL_DUR;
+      var el = $('rev' + i);
+      if (on && !el.classList.contains('on')) { el.classList.add('on'); }
+      if (!on) el.classList.remove('on');
+      if (on) revealing = true;
+    });
+    document.body.classList.toggle('revealing', revealing);
+    // ruta del torneo
+    var inTl = t >= 13 && t < 47;
+    document.body.classList.toggle('timeline', inTl);
+    if (inTl) {
+      var lit = 0;
+      hitos.forEach(function (h, i) { var on = t >= h.at; routeNodes[i].classList.toggle('on', on); if (on) lit = i; });
+      routeNodes.forEach(function (n, i) { n.classList.toggle('now', i === lit && t >= hitos[0].at); });
+      var next = hitos[lit + 1], frac = next ? Math.min(1, (t - hitos[lit].at) / (next.at - hitos[lit].at)) : 1;
+      $('routeFill').style.width = (t < hitos[0].at ? 0 : ((lit + frac) / (hitos.length - 1)) * 100) + '%';
+    }
+    decos.forEach(function (d) { $(d.id).classList.toggle('on', document.body.classList.contains('active') && t >= d.from && t < d.to); });
+    var inTimeline = t >= 13 && t < 47;
+    hitos.forEach(function (h, i) {
+      var on = inTimeline && t >= h.at;
+      hitoEls[i].classList.toggle('on', on);
+      hitoEls[i].classList.toggle('dim', on && i < hitos.length - 1 && t >= hitos[i + 1].at);
+    });
+    winners.forEach(function (w, i) {
+      var on = t >= w.at && t < 183.0;
+      winEls[i].classList.toggle('on', on);
+      winEls[i].classList.toggle('dim', on && i < winners.length - 1 && t >= winners[i + 1].at);
+    });
+    if (!confettiDone && t >= 129.6) { confettiDone = true; confettiEl.classList.add('go'); }
+    if (t < 129.6 && confettiDone) { confettiDone = false; confettiEl.classList.remove('go'); }
+    var ended = t >= 183.2 || (audio.ended && t > 10);
+    if (ended && !outro.classList.contains('on')) { $('endDur').textContent = fmtClock(t).slice(3); if (!still) hangup(); }
+    stage.classList.toggle('ending', ended);
+    outro.classList.toggle('on', ended);
+    $('time').textContent = Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2);
+    if (!seeking) seek.value = t;
+    requestAnimationFrame(update);
+  }
+
+  // ---- inicio: como una llamada en la app ----
+  function goActive() {
+    document.body.classList.add('active');
+    stage.classList.remove('listening');
+  }
+  function startCall() {
+    if (startBtn.classList.contains('connecting') || document.body.classList.contains('active')) return;
+    ac();
+    startBtn.classList.add('connecting');
+    startLabel.textContent = 'Conectando...';
+    statusEl.textContent = 'Preparando sesión...';
+    stage.classList.add('listening');
+    ringback(0.2); ringback(2.0);
+    setTimeout(function () { statusEl.textContent = 'Conectando con el agente...'; }, 1100);
+    setTimeout(function () { statusEl.textContent = 'Conectado'; connected(); }, 3300);
+    setTimeout(function () { goActive(); audio.currentTime = startAt; audio.play().catch(function () {}); }, 4000);
+  }
+  startBtn.addEventListener('click', startCall);
+  $('orb').addEventListener('click', startCall);
+
+  if (still) {
+    goActive();
+    eyebrowEl.classList.add('on');
+  } else if (autoCall) {
+    setTimeout(startCall, 400);
+  } else if (startAt > 0) {
+    startLabel.textContent = 'Reproducir desde ' + Math.floor(startAt) + 's';
+  }
+
+  // ---- controles del reproductor ----
+  pp.addEventListener('click', function () {
+    if (!document.body.classList.contains('active')) { startCall(); return; }
+    if (audio.paused) { audio.play(); pp.textContent = 'Pausa'; } else { audio.pause(); pp.textContent = 'Reproducir'; }
+  });
+  seek.addEventListener('input', function () { seeking = true; });
+  seek.addEventListener('change', function () { audio.currentTime = parseFloat(seek.value); seeking = false; if (!document.body.classList.contains('active')) goActive(); });
+  audio.addEventListener('loadedmetadata', function () { seek.max = audio.duration; DUR = audio.duration; $('goal').textContent = 'Meta: ' + fmtClock(audio.duration); });
+  audio.addEventListener('play', function () { pp.textContent = 'Pausa'; });
+  audio.addEventListener('pause', function () { pp.textContent = 'Reproducir'; });
+  addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); pp.click(); } });
+
+  requestAnimationFrame(update);
+})();
+</script>
+</body>
+</html>
