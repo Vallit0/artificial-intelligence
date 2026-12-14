@@ -19,6 +19,10 @@ export interface ShareCardSpec {
   photo?: { src?: string; initials: string };
   /** Color de acento del titular. */
   accent?: string;
+  /** Ícono 3D principal (nombre de archivo en `brand.iconBase`, sin .png). Se dibuja sobre la esquina de la tarjeta. */
+  icon?: string;
+  /** Ícono pequeño por renglón de `lines` (misma longitud; undefined = sin ícono). */
+  lineIcons?: Array<string | undefined>;
 }
 
 export interface ShareCardBrand {
@@ -27,6 +31,8 @@ export interface ShareCardBrand {
   marcaSub: string; // "Academia de la Excelencia"
   evento: string; // "Torneo de la Excelencia 2026"
   url: string; // texto del pie
+  /** Carpeta de los íconos 3D (p. ej. "/torneo-2026/clay"). */
+  iconBase?: string;
 }
 
 export type ShareThemeId = "claro" | "oscuro" | "gradiente" | "dorado";
@@ -238,6 +244,17 @@ export async function renderShareCard(spec: ShareCardSpec, brand: ShareCardBrand
   ctx.textAlign = "left";
   type Block = { h: number; draw: (yy: number) => void };
   const photoImg = spec.photo?.src ? await loadImage(spec.photo.src) : null;
+  const iconUrl = (n?: string) => (n && brand.iconBase ? `${brand.iconBase}/${n}.png` : null);
+  const mainIcon = iconUrl(spec.icon) ? await loadImage(iconUrl(spec.icon)!) : null;
+  const lineIconImgs: Array<HTMLImageElement | null> = spec.lineIcons
+    ? await Promise.all(spec.lineIcons.map((n) => (iconUrl(n) ? loadImage(iconUrl(n)!) : Promise.resolve(null))))
+    : [];
+  const drawIcon = (img: HTMLImageElement, x: number, y: number, size: number, shadow = 22) => {
+    ctx.save();
+    ctx.shadowColor = "rgba(46,45,130,0.28)"; ctx.shadowBlur = shadow; ctx.shadowOffsetY = shadow * 0.6;
+    ctx.drawImage(img, x, y, size, size);
+    ctx.restore();
+  };
 
   const build = (k: number): Block[] => {
     const blocks: Block[] = [];
@@ -294,12 +311,30 @@ export async function renderShareCard(spec: ShareCardSpec, brand: ShareCardBrand
     }
     if (spec.lines?.length) {
       const fs = Math.round(38 * k), lh = Math.round(50 * k);
+      const hasIcons = lineIconImgs.some(Boolean);
+      const ico = Math.round(fs * 1.5);
+      const indent = hasIcons ? ico + 18 : 0;
       ctx.font = `400 ${fs}px ${FONT}`;
-      let all = spec.lines.flatMap((l) => [...wrap(ctx, l, innerW), ""]);
-      all.pop();
+      type Row = { t: string; img?: HTMLImageElement | null };
+      let rows: Row[] = spec.lines.flatMap((l, li) => {
+        const ws = wrap(ctx, l, innerW - indent);
+        return [...ws.map((t, wi): Row => ({ t, img: wi === 0 ? lineIconImgs[li] : null })), { t: "" }];
+      });
+      rows.pop();
       const maxLines = square ? 7 : 14;
-      if (all.length > maxLines) all = [...all.slice(0, maxLines - 1), "…"];
-      blocks.push({ h: all.length * lh + 6, draw: (yy) => { ctx.font = `400 ${fs}px ${FONT}`; ctx.fillStyle = T.muted; all.forEach((l, i) => ctx.fillText(l, innerX, yy + fs + i * lh)); } });
+      if (rows.length > maxLines) rows = [...rows.slice(0, maxLines - 1), { t: "…" }];
+      blocks.push({
+        h: rows.length * lh + 6,
+        draw: (yy) => {
+          ctx.font = `400 ${fs}px ${FONT}`; ctx.fillStyle = T.muted;
+          rows.forEach((r, i) => {
+            const ty = yy + fs + i * lh;
+            if (r.img) drawIcon(r.img, innerX, ty - fs * 0.95 - (ico - fs) / 2, ico, 10);
+            ctx.fillStyle = T.muted;
+            ctx.fillText(r.t, innerX + indent, ty);
+          });
+        },
+      });
     }
     return blocks;
   };
@@ -314,6 +349,12 @@ export async function renderShareCard(spec: ShareCardSpec, brand: ShareCardBrand
   }
   let yy = cardTop + Math.max(48, (cardBottom - cardTop - total) / 2);
   for (const b of blocks) { b.draw(yy); yy += b.h + gap; }
+
+  // Ícono principal asomando por la esquina superior derecha de la tarjeta
+  if (mainIcon) {
+    const sz = Math.round((square ? 210 : 270) * (kk / k));
+    drawIcon(mainIcon, PAD + maxW + 24 - sz * 0.66, cardTop - sz * 0.42, sz, 30);
+  }
 
   // Pie
   ctx.textAlign = "center";

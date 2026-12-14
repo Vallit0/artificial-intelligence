@@ -16,6 +16,7 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ShareSheet, { type ShareItem } from "@/components/wrapped/ShareSheet";
 import type { ShareCardBrand } from "@/lib/wrapped-share-card";
+import { sfx } from "@/lib/wrapped-sfx";
 
 /**
  * /wrapped — "Wrapped" del Torneo de la Excelencia (estilo Spotify Wrapped),
@@ -266,6 +267,7 @@ function MargaritaTocable({ size = "md", className }: { size?: "sm" | "md" | "lg
   const [msg, setMsg] = useState<string | null>(null);
   const frases = ["¡Ey, eso hace cosquillas!", "¿Listos para practicar?", "Sigan deslizando 👇", "Yo también estoy emocionada."];
   const poke = () => {
+    sfx.pop();
     setMsg(frases[Math.floor(Math.random() * frases.length)]);
     window.setTimeout(() => setMsg(null), 1600);
   };
@@ -293,7 +295,7 @@ function TapToReveal({ active, hint, children, onReveal }: { active: boolean; hi
   const reduced = useReducedMotion();
   useEffect(() => { if (!active && !STILL) setOpen(false); }, [active]);
   const [burst, setBurst] = useState(false);
-  const reveal = () => { setOpen(true); setBurst(true); onReveal?.(); window.setTimeout(() => setBurst(false), 1000); };
+  const reveal = () => { sfx.reveal(); setOpen(true); setBurst(true); onReveal?.(); window.setTimeout(() => setBurst(false), 1000); };
   return (
     <motion.div variants={rise} className="relative">
       <Sparkles2 show={burst} />
@@ -382,7 +384,7 @@ function EscenariosSlide({ active }: { active: boolean }) {
             <div className="flex flex-col gap-2.5">
               {opciones.map((o, i) => (
                 <motion.div key={o.nombre} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.1 }}>
-                  <Button type="button" variant="outline" onClick={() => setPick(o)} className="w-full h-auto justify-start gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-medium whitespace-normal wr-clay-btn-light">
+                  <Button type="button" variant="outline" onClick={() => { setPick(o); if (o === top) sfx.success(); else sfx.fail(); }} className="w-full h-auto justify-start gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-medium whitespace-normal wr-clay-btn-light">
                     <span className="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-primary/10 text-primary font-bold text-[13px]">{"ABC"[i]}</span>
                     {o.nombre}
                   </Button>
@@ -460,7 +462,7 @@ function FrasesSlide({ active }: { active: boolean }) {
       </motion.div>
       <motion.div variants={rise} className="flex items-center justify-between gap-3">
         <p className="text-[12px] text-muted-foreground">Derecha: consultores. Izquierda: Margarita.</p>
-        <Button type="button" onClick={() => setShown((s) => Math.min(total, s + 1))} disabled={done} className={cn("rounded-full font-bold shrink-0 wr-clay-btn", !done && "animate-pulse")}>
+        <Button type="button" onClick={() => { sfx.pop(); setShown((s) => Math.min(total, s + 1)); }} disabled={done} className={cn("rounded-full font-bold shrink-0 wr-clay-btn", !done && "animate-pulse")}>
           <MessageCircle className="w-4 h-4 mr-2" /> {done ? "Eso fue todo" : "Siguiente frase"}
         </Button>
       </motion.div>
@@ -473,6 +475,7 @@ function WinnerSlide({ g, active }: { g: WrappedGanador; active: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const celebrar = () => {
+    if (g.lugar === 1) sfx.fanfare(); else sfx.party();
     if (reduced) return;
     confettiFrom(ref.current, { particleCount: g.lugar === 1 ? 140 : 70, spread: g.lugar === 1 ? 100 : 70 });
   };
@@ -515,6 +518,7 @@ function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[
   const reduced = useReducedMotion();
   useEffect(() => { if (!active) setAplausos(0); }, [active]);
   const aplaudir = (e: React.MouseEvent<HTMLButtonElement>, g: WrappedGanador) => {
+    sfx.applause(g.lugar === 1 ? 18 : 12);
     setAplausos((n) => n + 1);
     if (!reduced) confettiFrom(e.currentTarget, { particleCount: g.lugar === 1 ? 90 : 50 });
   };
@@ -648,7 +652,7 @@ export default function Wrapped() {
     musicRef.current = music;
     return () => { music.pause(); musicRef.current = null; };
   }, []);
-  useEffect(() => { if (musicRef.current) musicRef.current.muted = muted; }, [muted]);
+  useEffect(() => { if (musicRef.current) musicRef.current.muted = muted; sfx.setEnabled(!muted); }, [muted]);
   const frameRef = useRef<HTMLDivElement>(null);
   // `?liquid=1` dispara la transición al cargar (sólo para revisarla/capturarla).
   const [liquid, setLiquid] = useState<{ x: number; y: number } | null>(() => (params.get("liquid") === "1" ? { x: 260, y: 640 } : null));
@@ -656,6 +660,8 @@ export default function Wrapped() {
     if (silent) setMuted(true);
     const m = musicRef.current;
     if (m && !muted && !silent) m.play().catch(() => setMusicOk(false)); // dentro del gesto del usuario
+    sfx.unlock();
+    if (!silent && !muted) sfx.liquid();
     if (reduced || !e) { setStarted(true); return; }
     const f = frameRef.current?.getBoundingClientRect();
     const r = e.currentTarget.getBoundingClientRect();
@@ -699,6 +705,13 @@ export default function Wrapped() {
 
   const go = useCallback((delta: number) => scrollToSlide(active + delta, !reduced), [active, scrollToSlide, reduced]);
 
+  // Sonido suave al cambiar de pantalla (no en la primera ni antes de empezar)
+  const prevActive = useRef(active);
+  useEffect(() => {
+    if (started && prevActive.current !== active) sfx.swipe();
+    prevActive.current = active;
+  }, [active, started]);
+
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if (["ArrowDown", "PageDown", " "].includes(ev.key)) { ev.preventDefault(); go(1); }
@@ -711,29 +724,30 @@ export default function Wrapped() {
   /* ---- compartir (imagen formato historia de la pantalla actual) ---- */
   const [shareOpen, setShareOpen] = useState(params.get("share") === "1");
   const shareUrl = useMemo(() => `${window.location.origin}/wrapped`, []);
-  const brand = useMemo<ShareCardBrand>(() => ({ logoSrc: logoSenoriales, marca: W.marca, marcaSub: W.marcaSub, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, "") }), [shareUrl]);
+  const brand = useMemo<ShareCardBrand>(() => ({ logoSrc: logoSenoriales, marca: W.marca, marcaSub: W.marcaSub, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, ""), iconBase: CLAY }), [shareUrl]);
   const shareItems = useMemo<ShareItem[]>(() => {
     const top = W.escenarios[0];
     const items: ShareItem[] = [
-      { label: "Portada", spec: { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro] } },
-      { label: "El camino", spec: { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`) } },
-      { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`] } },
-      { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`) } },
-      { label: "Frases", spec: { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`) } },
+      { label: "Portada", spec: { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro], icon: "chispas" } },
+      { label: "El camino", spec: { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`), icon: "calendario", lineIcons: W.hitos.map((h) => (h.final ? "trofeo" : "estrella")) } },
+      { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`], icon: "audifonos", lineIcons: ["reloj", "fuego"] } },
+      { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`), icon: "telefono", lineIcons: ["grafica", "grafica", "grafica", "grafica"] } },
+      { label: "Frases", spec: { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`), icon: "microfono", lineIcons: W.frases.slice(0, 3).map(() => "globo") } },
       ...ganadores.map((g) => ({
         label: `${PLACE[g.lugar].corto}`,
-        spec: { eyebrow: `${PLACE[g.lugar].label} · ${g.sede}`, headline: g.nombre, sub: PLACE[g.lugar].corto, lines: [`“${g.cita}”`], photo: { src: g.foto, initials: initials(g.nombre) }, accent: g.lugar === 1 ? "#e2a53a" : g.lugar === 2 ? "#6f6a85" : "#f08a6b" },
+        spec: { eyebrow: `${PLACE[g.lugar].label} · ${g.sede}`, headline: g.nombre, sub: PLACE[g.lugar].corto, lines: [`“${g.cita}”`], photo: { src: g.foto, initials: initials(g.nombre) }, accent: g.lugar === 1 ? "#e2a53a" : g.lugar === 2 ? "#6f6a85" : "#f08a6b", icon: `medalla-${g.lugar}`, lineIcons: [g.lugar === 1 ? "estrella-brillo" : "estrella"] },
       })),
-      { label: "Podio", spec: { eyebrow: "El podio", headline: `${W.titulo} ${W.anio}`, lines: [...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${g.lugar}. ${g.nombre} · ${g.sede}`) } },
+      { label: "Podio", spec: { eyebrow: "El podio", headline: `${W.titulo} ${W.anio}`, lines: [...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${g.nombre} · ${g.sede}`), icon: "trofeo", lineIcons: ["medalla-1", "medalla-2", "medalla-3"] } },
     ];
-    if (hayMomentos) items.push({ label: "Momentos", spec: { eyebrow: "Momentos", headline: "Lo que vivimos", lines: [`${W.titulo} ${W.anio}`] } });
-    items.push({ label: "Cierre", spec: { eyebrow: "Margarita, tu coach de IA", headline: W.cierre.despedida, lines: [W.cierre.adelanto] } });
+    if (hayMomentos) items.push({ label: "Momentos", spec: { eyebrow: "Momentos", headline: "Lo que vivimos", lines: [`${W.titulo} ${W.anio}`], icon: "corazon" } });
+    items.push({ label: "Cierre", spec: { eyebrow: "Margarita, tu coach de IA", headline: W.cierre.despedida, lines: [W.cierre.adelanto], icon: "confeti", lineIcons: ["cohete"] } });
     return items;
   }, [ganadores, hayMomentos]);
   const [shareIndex, setShareIndex] = useState(0);
-  const openShare = useCallback((i: number) => { setShareIndex(i); setShareOpen(true); }, []);
+  const openShare = useCallback((i: number) => { sfx.tick(); setShareIndex(i); setShareOpen(true); }, []);
 
   const celebrarCierre = (e: React.MouseEvent<HTMLButtonElement>) => {
+    sfx.party();
     if (reduced) return;
     confettiFrom(e.currentTarget, { particleCount: 120, spread: 110 });
   };

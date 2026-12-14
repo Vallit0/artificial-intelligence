@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { renderShareCard, SHARE_FORMATS, SHARE_THEMES, type ShareCardBrand, type ShareCardSpec, type ShareFormat, type ShareThemeId } from "@/lib/wrapped-share-card";
+import { sfx } from "@/lib/wrapped-sfx";
 
 /**
  * Hoja inferior para compartir el Wrapped.
@@ -157,7 +158,7 @@ export default function ShareSheet({ open, onOpenChange, items, initialIndex, br
           {/* Pantalla */}
           <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {items.map((it, i) => (
-              <button key={i} type="button" onClick={() => setIndex(i)} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors", i === index ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:border-primary/40")}>
+              <button key={i} type="button" onClick={() => { sfx.tick(); setIndex(i); }} className={cn("shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors", i === index ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:border-primary/40")}>
                 {i + 1}. {it.label}
               </button>
             ))}
@@ -176,7 +177,7 @@ export default function ShareSheet({ open, onOpenChange, items, initialIndex, br
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground mb-1.5">Estilo</p>
                 <div className="flex gap-2">
                   {SHARE_THEMES.map((t) => (
-                    <button key={t.id} type="button" onClick={() => setTheme(t.id)} className="flex flex-col items-center gap-1" aria-label={t.label} aria-pressed={theme === t.id}>
+                    <button key={t.id} type="button" onClick={() => { sfx.tick(); setTheme(t.id); }} className="flex flex-col items-center gap-1" aria-label={t.label} aria-pressed={theme === t.id}>
                       <span className={cn("w-9 h-9 rounded-full border-2 transition-transform", theme === t.id ? "border-primary scale-110 shadow-md" : "border-border")} style={{ background: `linear-gradient(160deg, ${t.swatch[0]}, ${t.swatch[1]})` }} />
                       <span className={cn("text-[10px]", theme === t.id ? "text-primary font-bold" : "text-muted-foreground")}>{t.label}</span>
                     </button>
@@ -188,7 +189,7 @@ export default function ShareSheet({ open, onOpenChange, items, initialIndex, br
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground mb-1.5">Formato</p>
                 <div className="inline-flex rounded-full border border-border p-0.5 bg-muted/60">
                   {SHARE_FORMATS.map((f) => (
-                    <button key={f.id} type="button" onClick={() => setFormat(f.id)} title={f.hint} className={cn("rounded-full px-3 py-1 text-[12px] font-medium transition-colors", format === f.id ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>{f.label}</button>
+                    <button key={f.id} type="button" onClick={() => { sfx.tick(); setFormat(f.id); }} title={f.hint} className={cn("rounded-full px-3 py-1 text-[12px] font-medium transition-colors", format === f.id ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>{f.label}</button>
                   ))}
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-1">{SHARE_FORMATS.find((f) => f.id === format)?.hint}</p>
