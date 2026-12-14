@@ -69,7 +69,7 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 #timer .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--turq),var(--primary));border-radius:999px;transition:width .5s}
 #timer .goal{font-size:16px;color:var(--muted)}
 .active #timer{display:flex}
-.active #status,.active #start,.active #agent{display:none}
+.active #status,.active #agent{display:none}
 #persona,#talkto{display:none}
 .active #persona,.active #talkto{display:block}
 
@@ -103,12 +103,12 @@ html,body{margin:0;height:100%;background:#0b0f1f;font-family:var(--font);color:
 @keyframes breath{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* botón iniciar (StartPracticeButton) */
-#start{width:380px;height:190px;border:0;border-radius:36px;background:linear-gradient(145deg,#f6b19a,#f08a6b);color:var(--ink);cursor:pointer;font-family:var(--font);transition:transform .25s var(--ease),opacity .3s}
-#start:hover{transform:scale(1.04)}
-#start h1{margin:0 0 8px;font-size:26px;font-weight:700}
-#start p{margin:0;font-size:17px;color:rgba(35,31,58,.75)}
-#start.connecting{pointer-events:none;opacity:.7}
+/* arranque: el orbe es el botón; anillo que invita a tocar */
+#orbWrap .tap{position:absolute;left:50%;top:50%;width:330px;height:330px;margin:-165px 0 0 -165px;border-radius:50%;border:3px solid rgba(122,82,209,.35);animation:tapRing 1.8s ease-out infinite;pointer-events:none}
+.active #orbWrap .tap,.listening #orbWrap .tap,.intro #orbWrap .tap{display:none}
+@keyframes tapRing{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+#orb:hover{box-shadow:0 0 120px rgba(6,182,212,.45)}
+#status{cursor:pointer}
 
 
 /* ---------- panel derecho: transcripción + tarjetas ---------- */
@@ -281,12 +281,11 @@ body.clean #ctrl{display:none}
     </div>
 
     <div id="orbWrap"><div class="float">
-      <div class="wave a"></div><div class="wave b"></div>
+      <div class="wave a"></div><div class="wave b"></div><i class="tap"></i>
       <div id="orb"><div class="aurora"></div><div class="spec"></div><div class="eyes"><i></i><i></i></div></div>
     </div></div>
 
-    <div id="status">Toca para iniciar la llamada</div>
-    <button id="start" class="clay-btn" type="button"><h1>Práctica de Ventas</h1><p id="startLabel">Toca para iniciar</p></button>
+    <div id="status">Toca el orbe para iniciar la llamada</div>
 
   </div>
 
@@ -435,7 +434,8 @@ body.clean #ctrl{display:none}
   var orbWrapEl = document.getElementById('orbWrap');
   function active() { return document.body.classList.contains('active'); }
   var cardsEl = $('cards'), bubblesEl = $('bubbles'), eyebrowEl = $('eyebrow'), bar = $('bar'), outro = $('outro'), confettiEl = $('confetti');
-  var statusEl = $('status'), startBtn = $('start'), startLabel = $('startLabel'), clockEl = $('clock'), tbar = $('tbar'), countEl = $('phraseCount');
+  var statusEl = $('status'), clockEl = $('clock'), tbar = $('tbar'), countEl = $('phraseCount');
+  var starting = false;
 
   function card(h) {
     var d = document.createElement('div');
@@ -658,18 +658,17 @@ body.clean #ctrl{display:none}
     [262, 330, 392, 523].forEach(function (fq, i) { tone(fq, 1.3, .35 + i * .05, .05); });
   }
   function startCall() {
-    if (startBtn.classList.contains('connecting') || document.body.classList.contains('active')) return;
+    if (starting || document.body.classList.contains('active')) return;
+    starting = true;
     ac();
-    startBtn.classList.add('connecting');
-    // 1) fluido con la marca "Wrapped" desde el botón
-    var r = startBtn.getBoundingClientRect(), st = stage.getBoundingClientRect(), k = st.width / 1920;
+    // 1) fluido con la marca "Wrapped" desde el orbe
+    var r = $('orb').getBoundingClientRect(), st = stage.getBoundingClientRect(), k = st.width / 1920;
     liquidFrom((r.left + r.width / 2 - st.left) / k, (r.top + r.height / 2 - st.top) / k);
     stage.classList.add('intro'); whoosh();
     setTimeout(function () { stage.classList.add('intro-out'); }, 2500);
     // 2) al retirarse el fluido, la llamada se conecta como en la app
     setTimeout(function () {
       stage.classList.remove('intro'); stage.classList.remove('intro-out');
-      startLabel.textContent = 'Conectando...';
       statusEl.textContent = 'Preparando sesión...';
       stage.classList.add('listening');
       ringback(0.2); ringback(2.0);
@@ -678,8 +677,8 @@ body.clean #ctrl{display:none}
       setTimeout(function () { goActive(); audio.currentTime = startAt; audio.play().catch(function () {}); }, 4000);
     }, 3200);
   }
-  startBtn.addEventListener('click', startCall);
   $('orb').addEventListener('click', startCall);
+  statusEl.addEventListener('click', startCall);
 
   if (still) {
     goActive();
@@ -687,7 +686,7 @@ body.clean #ctrl{display:none}
   } else if (autoCall) {
     setTimeout(startCall, 400);
   } else if (startAt > 0) {
-    startLabel.textContent = 'Reproducir desde ' + Math.floor(startAt) + 's';
+    statusEl.textContent = 'Toca el orbe para reproducir desde ' + Math.floor(startAt) + ' s';
   }
 
   // ---- controles del reproductor ----
