@@ -1,0 +1,29 @@
+src/lib/wrapped-sfx.ts
+  s_88157a1d44c732::t_9ba2975c21efb5 131-137
+src/pages/Wrapped.tsx
+  s_88157a1d44c732::t_9ba2975c21efb5 4,18-19,37-38,750-751,803,938-947
+src/lib/wrapped-photo-frame.ts
+  s_88157a1d44c732::t_5053f349c27fa7 1-184
+src/components/wrapped/PhotoBooth.tsx
+  s_88157a1d44c732::t_7e0491b11240de 1-217
+presentacion/cierre-torneo/index.html
+  s_88157a1d44c732::t_304b88ecd01d99 161-233,282,300,304-311,398-404,406,414-415,431-433,531-558
+  s_88157a1d44c732::t_c0a1d457390d5a 559
+  s_88157a1d44c732::t_ee2075dcf4f398 576
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "048f73431022b4c99e4b83aecd64d6981d89d8c3",
+  "prompts": {},
+  "sessions": {
+    "s_88157a1d44c732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9827104-4262-48e3-9feb-9b5961767dfe",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
