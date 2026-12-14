@@ -1,0 +1,26 @@
+src/components/wrapped/ShareSheet.tsx
+  s_88157a1d44c732::t_338c97c8e76b19 7,161,180,192
+src/lib/wrapped-share-card.ts
+  s_88157a1d44c732::t_338c97c8e76b19 22-25,34-35,247-257,314-316,318-323,325-337,353-357
+  s_88157a1d44c732::t_c0cec8c2ba3ced 358
+src/pages/Wrapped.tsx
+  s_88157a1d44c732::t_338c97c8e76b19 19,270,298,387,465,478,521,655,663-664,708-714,727,731-735,738,740,742-743,747,750
+src/lib/wrapped-sfx.ts
+  s_88157a1d44c732::t_50fdd5a342bfab 1-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3dca7eca1b32bfeaab0a5ec6315aca4c0af10dc7",
+  "prompts": {},
+  "sessions": {
+    "s_88157a1d44c732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9827104-4262-48e3-9feb-9b5961767dfe",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
