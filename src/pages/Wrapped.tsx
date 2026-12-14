@@ -1,0 +1,747 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
+import confetti from "canvas-confetti";
+import { Check, ChevronDown, Hand, MessageCircle, PartyPopper, Play, Pointer, RotateCcw, Share2, Sparkles, Trophy, Volume2, VolumeX } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { wrapped2026, type WrappedEscenario, type WrappedGanador } from "@/data/wrapped2026";
+import logoSenoriales from "@/assets/logo-senoriales.png";
+import AICompanionOrb from "@/components/AICompanionOrb";
+import LiveTranscript from "@/components/LiveTranscript";
+import StatCard from "@/components/StatCard";
+import FeatureBadge from "@/components/FeatureBadge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+/**
+ * /wrapped — "Wrapped" del Torneo de la Excelencia (estilo Spotify Wrapped),
+ * con el lenguaje visual de la UI de Margarita: fondo blanco, tokens del tema
+ * (primary / turquoise / lime / gold / accent), tarjetas `Card`, orbe real
+ * `AICompanionOrb`, burbujas de `LiveTranscript`, `StatCard`, `Progress`,
+ * `Avatar`, `Badge` y `Button`. Tipografía Roboto sólo en esta página.
+ *
+ * Es interactivo: cada pantalla pide un gesto (deslizar, tocar para revelar,
+ * responder un mini quiz, avanzar frases, aplaudir en el podio, tocar a
+ * Margarita). Todo el contenido (cifras reales de ElevenLabs incluidas) viene
+ * de `src/data/wrapped2026.ts`.
+ *
+ * Parámetros de URL: `?auto=1` salta la compuerta (silenciado), `?slide=N`
+ * arranca en una pantalla concreta y `?still=1` pinta todo sin animaciones ni
+ * bloqueos "toca para revelar" (para capturas/QA).
+ */
+
+const W = wrapped2026;
+const FONT = "'Roboto', 'Segoe UI', system-ui, sans-serif";
+const STILL = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("still") === "1";
+const CONFETTI = ["#a855f7", "#ec4899", "#facc15", "#06b6d4"]; // mismos que LevelUpAnimation
+
+/* ---------- colores por puesto (tokens del tema) ---------- */
+const PLACE = {
+  1: { text: "text-gold", soft: "bg-gold/15", ring: "ring-gold", label: "Campeona", corto: "1er lugar" },
+  2: { text: "text-muted-foreground", soft: "bg-muted", ring: "ring-muted-foreground/40", label: "Segundo lugar", corto: "2do lugar" },
+  3: { text: "text-accent", soft: "bg-accent/15", ring: "ring-accent", label: "Tercer lugar", corto: "3er lugar" },
+} as const;
+const PLACE_SUFFIX: Record<1 | 2 | 3, string> = { 1: "ra", 2: "do", 3: "er" };
+
+/* ---------- variantes ---------- */
+const EASE = [0.22, 1, 0.36, 1] as const;
+const stagger = (children = 0.1, delay = 0.05): Variants => ({
+  hidden: {},
+  show: { transition: { staggerChildren: children, delayChildren: delay } },
+});
+const rise: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
+};
+const pop: Variants = {
+  hidden: { opacity: 0, scale: 0.7 },
+  show: { opacity: 1, scale: 1, transition: { type: "spring", damping: 14, stiffness: 180 } },
+};
+const growY: Variants = {
+  hidden: { scaleY: 0 },
+  show: { scaleY: 1, transition: { duration: 0.9, ease: EASE } },
+};
+const wordReveal: Variants = {
+  hidden: { y: "-115%" },
+  show: { y: "0%", transition: { duration: 0.7, ease: EASE } },
+};
+
+/* ---------- helpers ---------- */
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("");
+
+const fmt = (n: number) => n.toLocaleString("es-MX");
+
+/** Confeti desde la posición de un elemento (para "aplaudir" tocando). */
+function confettiFrom(el: HTMLElement | null, opts: confetti.Options = {}) {
+  const r = el?.getBoundingClientRect();
+  const origin = r ? { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 3) / window.innerHeight } : { y: 0.6 };
+  confetti({ particleCount: 60, spread: 70, startVelocity: 32, origin, colors: CONFETTI, zIndex: 60, ...opts });
+}
+
+/** Título cinético: cada palabra baja desde una máscara, en orden (igual que en /intro). */
+function Kinetic({ text, className, style }: { text: string; className?: string; style?: React.CSSProperties }) {
+  return (
+    <motion.span variants={stagger(0.08, 0)} className={cn("flex flex-wrap gap-x-[0.28em]", className)} style={style}>
+      {text.split(" ").map((w, i) => (
+        <span key={i} className="inline-flex overflow-hidden leading-[1.06] pb-[0.14em] -mb-[0.14em]">
+          <motion.span variants={wordReveal} className="inline-block">{w}</motion.span>
+        </span>
+      ))}
+    </motion.span>
+  );
+}
+
+function CountUp({ to, active, duration = 1400 }: { to: number; active: boolean; duration?: number }) {
+  const reduced = useReducedMotion();
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!active) { setV(0); return; }
+    if (reduced) { setV(to); return; }
+    let raf = 0;
+    let start: number | null = null;
+    const step = (ts: number) => {
+      if (start === null) start = ts;
+      const t = Math.min(1, (ts - start) / duration);
+      setV(Math.round(to * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [active, to, reduced, duration]);
+  return <span className="tabular-nums">{fmt(v)}</span>;
+}
+
+/** Fondo suave: dos manchas de color de marca, muy tenues sobre blanco. */
+function Blobs({ a = "bg-primary", b = "bg-turquoise" }: { a?: string; b?: string }) {
+  const reduced = useReducedMotion();
+  return (
+    <>
+      <motion.div aria-hidden className={cn("absolute rounded-full opacity-[0.14] blur-3xl", a)} style={{ width: "70vw", maxWidth: 340, aspectRatio: "1", right: "-20%", top: "-6%" }}
+        animate={reduced ? undefined : { x: [0, -20, 0], y: [0, 24, 0] }} transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} />
+      <motion.div aria-hidden className={cn("absolute rounded-full opacity-[0.12] blur-3xl", b)} style={{ width: "60vw", maxWidth: 300, aspectRatio: "1", left: "-22%", bottom: "-8%" }}
+        animate={reduced ? undefined : { x: [0, 18, 0], y: [0, -20, 0] }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />
+    </>
+  );
+}
+
+/* ---------- pantalla genérica ---------- */
+function Slide({ children, active, label, className, blobs, hint = "Desliza hacia abajo", center }: React.PropsWithChildren<{ active: boolean; label: string; className?: string; blobs?: [string, string]; hint?: string | false; center?: boolean }>) {
+  const reduced = useReducedMotion();
+  return (
+    <section aria-label={label} className={cn("relative h-full overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex flex-col px-5 bg-card", className)} style={{ paddingTop: 72, paddingBottom: 84 }}>
+      {blobs && <Blobs a={blobs[0]} b={blobs[1]} />}
+      <motion.div variants={stagger()} initial={STILL ? "show" : "hidden"} animate={active || STILL ? "show" : "hidden"} className={cn("relative z-10 my-auto flex flex-col gap-4", center && "items-center text-center")}>
+        {children}
+      </motion.div>
+      {hint && (
+        <div className="sticky bottom-0 -mb-[84px] translate-y-[66px] z-10 text-center text-[11px] uppercase tracking-[0.14em] text-muted-foreground pointer-events-none">
+          {hint}
+          <motion.div animate={reduced ? undefined : { y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}><ChevronDown className="w-4 h-4 mx-auto mt-0.5" /></motion.div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const Eyebrow = ({ children, className }: React.PropsWithChildren<{ className?: string }>) => (
+  <motion.div variants={rise} className="self-start">
+    <Badge variant="secondary" className={cn("rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] bg-primary/10 text-primary border-0 hover:bg-primary/10", className)}>
+      {children}
+    </Badge>
+  </motion.div>
+);
+
+const H2 = ({ text, size = "clamp(28px, 8.5vw, 40px)", className }: { text: string; size?: string; className?: string }) => (
+  <Kinetic text={text} className={cn("font-black tracking-[-0.01em] text-foreground", className)} style={{ fontSize: size }} />
+);
+
+/** Avatar del ganador: foto si existe; iniciales sobre degradado de marca si no. */
+function Foto({ g, size = 104, className }: { g: WrappedGanador; size?: number; className?: string }) {
+  return (
+    <Avatar className={cn("ring-4 ring-offset-2 ring-offset-card shadow-lg", PLACE[g.lugar].ring, className)} style={{ width: size, height: size }}>
+      <AvatarImage src={g.foto} alt={g.nombre} className="object-cover" />
+      <AvatarFallback className="bg-gradient-to-br from-primary via-turquoise to-lime text-white font-black" style={{ fontSize: size * 0.32 }}>
+        {initials(g.nombre)}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+/** Orbe de Margarita recortado a su tamaño visible (el componente reserva 1.5× de halo). */
+function Orb({ size = "sm", className, ...rest }: React.ComponentProps<typeof AICompanionOrb>) {
+  const box = { sm: 80, md: 120, lg: 200 }[size];
+  return (
+    <div className={cn("relative shrink-0 grid place-items-center", className)} style={{ width: box, height: box }}>
+      <AICompanionOrb size={size} {...rest} className="absolute" />
+    </div>
+  );
+}
+
+/** Margarita tocable: al picarla reacciona (comportamiento del propio orbe) y suelta una frase. */
+function MargaritaTocable({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const frases = ["¡Ey, eso hace cosquillas!", "¿Listos para practicar?", "Sigan deslizando 👇", "Yo también estoy emocionada."];
+  const poke = () => {
+    setMsg(frases[Math.floor(Math.random() * frases.length)]);
+    window.setTimeout(() => setMsg(null), 1600);
+  };
+  return (
+    <div className={cn("relative", className)}>
+      <Orb size={size} excited interactive onPoke={poke} />
+      <AnimatePresence>
+        {msg && (
+          <motion.div key={msg} initial={{ opacity: 0, y: 6, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} className="absolute left-full top-1/3 ml-1 whitespace-nowrap rounded-2xl rounded-bl-md bg-muted px-3 py-1.5 text-[13px] text-foreground shadow-sm">
+            {msg}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Bloque que se revela al tocar. Mientras no se toca, el contenido se ve
+ * desenfocado detrás de una pastilla "Toca para revelar". Se reinicia al salir
+ * de la pantalla para que vuelva a sorprender si regresan.
+ */
+function TapToReveal({ active, hint, children, onReveal }: { active: boolean; hint: string; children: (open: boolean) => React.ReactNode; onReveal?: () => void }) {
+  const [open, setOpen] = useState(STILL);
+  const reduced = useReducedMotion();
+  useEffect(() => { if (!active && !STILL) setOpen(false); }, [active]);
+  const reveal = () => { setOpen(true); onReveal?.(); };
+  return (
+    <motion.div variants={rise} className="relative">
+      <motion.div animate={{ opacity: open ? 1 : 0.35, filter: open ? "blur(0px)" : "blur(10px)", scale: open ? 1 : 0.98 }} transition={{ duration: 0.6, ease: EASE }} className={cn(!open && "pointer-events-none select-none")} aria-hidden={!open}>
+        {children(open)}
+      </motion.div>
+      <AnimatePresence>
+        {!open && (
+          <motion.button key="cover" type="button" onClick={reveal} exit={{ opacity: 0, scale: 1.1 }} transition={{ duration: 0.3 }} className="absolute inset-0 z-10 grid place-items-center" aria-label={hint}>
+            <span className="inline-flex items-center gap-2 rounded-full bg-card border border-border shadow-lg px-5 py-3 text-[14px] font-bold text-primary">
+              <motion.span animate={reduced ? undefined : { scale: [1, 1.2, 1], rotate: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 1.4 }} className="inline-flex"><Pointer className="w-4 h-4" /></motion.span>
+              {hint}
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+/* ====================== pantallas con interacción ====================== */
+
+function CifrasSlide({ active }: { active: boolean }) {
+  return (
+    <Slide active={active} label="Cifras" blobs={["bg-turquoise", "bg-lime"]}>
+      <motion.div variants={pop} className="self-start -ml-2"><Orb size="sm" energy speaking /></motion.div>
+      <Eyebrow>Durante el torneo, Margarita escuchó…</Eyebrow>
+      <TapToReveal active={active} hint="Toca para revelar la cifra">
+        {(open) => (
+          <div className="flex flex-col gap-4">
+            <div className="font-black leading-[.95] tracking-[-0.03em] text-primary" style={{ fontSize: "clamp(68px, 21vw, 100px)" }}>
+              <CountUp to={W.actividad.practicas} active={active && open} />
+            </div>
+            <div className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(22px, 6.5vw, 30px)" }}>prácticas con consultores</div>
+            <div className="grid grid-cols-2 gap-3">
+              <Card className="rounded-2xl border-border shadow-sm">
+                <CardContent className="p-4">
+                  <StatCard
+                    value={<span className="text-turquoise"><CountUp to={W.actividad.horas} active={active && open} /><span className="text-[18px] ml-1">h</span></span>}
+                    label={`de conversación, ${fmt(W.actividad.minutos)} minutos`}
+                    className="[&>p:first-child]:text-[34px] [&>p:first-child]:md:text-[34px]"
+                  />
+                </CardContent>
+              </Card>
+              <Card className="rounded-2xl border-border shadow-sm">
+                <CardContent className="p-4">
+                  <StatCard
+                    value={<span className="text-accent"><CountUp to={W.actividad.diaPico.practicas} active={active && open} /></span>}
+                    label={`prácticas en un solo día, el ${W.actividad.diaPico.fecha}`}
+                    className="[&>p:first-child]:text-[34px] [&>p:first-child]:md:text-[34px]"
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        )}
+      </TapToReveal>
+      <motion.div variants={rise} className="flex flex-wrap gap-2">
+        {W.actividad.sedes.map((s) => <FeatureBadge key={s} className="px-3 py-1 text-[12px]">{s}</FeatureBadge>)}
+      </motion.div>
+      <motion.p variants={rise} className="text-[12px] text-muted-foreground">Fuente: conversaciones con los agentes de Margarita, del 19 de agosto al 23 de septiembre.</motion.p>
+    </Slide>
+  );
+}
+
+/** Mini quiz: ¿cuál fue el escenario más practicado? Luego se muestra el ranking. */
+function EscenariosSlide({ active }: { active: boolean }) {
+  const [pick, setPick] = useState<WrappedEscenario | null>(null);
+  const top = W.escenarios[0];
+  const maxPracticas = top.practicas;
+  // Las 3 opciones más practicadas, en orden distinto al ranking para no delatar la respuesta.
+  const opciones = useMemo(() => {
+    const [a, b, c] = W.escenarios.slice(0, 3);
+    return [b, c, a];
+  }, []);
+  useEffect(() => { if (!active) setPick(null); }, [active]);
+  const acierto = pick === top;
+  return (
+    <Slide active={active} label="Escenarios" blobs={["bg-gold", "bg-turquoise"]}>
+      <Eyebrow>{pick ? "Lo que más practicaron" : "Mini quiz"}</Eyebrow>
+      <AnimatePresence mode="wait">
+        {!pick ? (
+          <motion.div key="q" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4, ease: EASE }} className="flex flex-col gap-4">
+            <H2 text="¿Cuál creen que fue el escenario más practicado?" size="clamp(24px, 7vw, 32px)" />
+            <motion.p variants={rise} className="text-[14px] text-muted-foreground">Toquen una opción.</motion.p>
+            <div className="flex flex-col gap-2.5">
+              {opciones.map((o, i) => (
+                <motion.div key={o.nombre} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.1 }}>
+                  <Button type="button" variant="outline" onClick={() => setPick(o)} className="w-full h-auto justify-start gap-3 rounded-2xl px-4 py-3.5 text-left text-[15px] font-medium whitespace-normal">
+                    <span className="grid place-items-center w-7 h-7 shrink-0 rounded-full bg-primary/10 text-primary font-bold text-[13px]">{"ABC"[i]}</span>
+                    {o.nombre}
+                  </Button>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div key="r" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }} className="flex flex-col gap-4">
+            <div className={cn("inline-flex self-start items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold", acierto ? "bg-lime/20 text-foreground" : "bg-accent/15 text-foreground")}>
+              {acierto ? <Check className="w-4 h-4 text-lime" /> : <Sparkles className="w-4 h-4 text-accent" />}
+              {acierto ? "¡Acertaron!" : `Casi. Fue “${top.nombre}”.`}
+            </div>
+            <H2 text="Los escenarios favoritos" size="clamp(26px, 7.5vw, 36px)" />
+            <ol className="list-none m-0 p-0 flex flex-col gap-3">
+              {W.escenarios.map((e, i) => (
+                <motion.li key={e.nombre} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.1 }}>
+                  <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                    <span className={cn("font-medium text-foreground", i === 0 && "text-[16px] font-bold", e === pick && !acierto && "underline decoration-accent decoration-2 underline-offset-4")}>{i + 1}. {e.nombre}</span>
+                    <span className={cn("font-black tabular-nums", i === 0 ? "text-primary" : "text-foreground")}>{fmt(e.practicas)}</span>
+                  </div>
+                  <Progress
+                    value={(e.practicas / maxPracticas) * 100}
+                    className={cn("h-2.5 mt-1.5 bg-muted [&>div]:duration-1000 [&>div]:ease-out", i === 0 ? "[&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-accent" : "[&>div]:bg-gradient-to-r [&>div]:from-turquoise [&>div]:to-primary")}
+                  />
+                </motion.li>
+              ))}
+            </ol>
+            <p className="text-[13px] text-muted-foreground">
+              La objeción más practicada: <strong className="text-foreground">“{W.actividad.objecionMasPracticada}”</strong>.
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Slide>
+  );
+}
+
+/** Frases reales: el mismo transcriptor de la pantalla de práctica; cada toque trae la siguiente frase. */
+function FrasesSlide({ active }: { active: boolean }) {
+  const [shown, setShown] = useState(0);
+  const total = W.frases.length;
+  useEffect(() => {
+    if (!active) { setShown(0); return; }
+    const t = window.setTimeout(() => setShown(1), 500); // la primera llega sola; el resto, con un toque
+    return () => window.clearTimeout(t);
+  }, [active]);
+  const last = W.frases[shown - 1];
+  const done = shown >= total;
+  const messages = useMemo(
+    () => W.frases.slice(0, shown).map((f, i) => ({ id: String(i), text: f.texto, isUser: f.quien === "consultor", timestamp: new Date() })),
+    [shown],
+  );
+  return (
+    <Slide active={active} label="Frases" blobs={["bg-turquoise", "bg-primary"]} hint={done ? "Desliza hacia abajo" : false}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-3">
+          <Eyebrow>Lo que escuchó Margarita</Eyebrow>
+          <H2 text="Frases reales de las prácticas" size="clamp(24px, 7vw, 32px)" />
+        </div>
+        <motion.div variants={pop}>
+          <Orb size="sm" speaking={!!last && last.quien === "margarita"} listening={!!last && last.quien === "consultor"} />
+        </motion.div>
+      </div>
+      <motion.div variants={rise}>
+        <Card className="rounded-2xl border-border shadow-sm overflow-hidden">
+          <div className="px-4 py-2 border-b border-border flex items-center justify-between text-[12px] font-medium text-muted-foreground">
+            <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-lime animate-pulse" /> Transcripción en vivo</span>
+            <span className="tabular-nums">{shown}/{total}</span>
+          </div>
+          <div className="h-[38vh] max-h-[360px]">
+            <LiveTranscript messages={messages} />
+          </div>
+        </Card>
+      </motion.div>
+      <motion.div variants={rise} className="flex items-center justify-between gap-3">
+        <p className="text-[12px] text-muted-foreground">Derecha: consultores. Izquierda: Margarita.</p>
+        <Button type="button" onClick={() => setShown((s) => Math.min(total, s + 1))} disabled={done} className={cn("rounded-full font-bold shrink-0", !done && "animate-pulse")}>
+          <MessageCircle className="w-4 h-4 mr-2" /> {done ? "Eso fue todo" : "Siguiente frase"}
+        </Button>
+      </motion.div>
+    </Slide>
+  );
+}
+
+function WinnerSlide({ g, active }: { g: WrappedGanador; active: boolean }) {
+  const p = PLACE[g.lugar];
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const celebrar = () => {
+    if (reduced) return;
+    confettiFrom(ref.current, { particleCount: g.lugar === 1 ? 140 : 70, spread: g.lugar === 1 ? 100 : 70 });
+  };
+  return (
+    <Slide active={active} label={`${g.lugar}º lugar`} blobs={g.lugar === 1 ? ["bg-gold", "bg-primary"] : g.lugar === 2 ? ["bg-muted-foreground", "bg-turquoise"] : ["bg-accent", "bg-primary"]}>
+      <Eyebrow className={cn(p.soft, p.text)}>{p.label} · {g.sede}</Eyebrow>
+      <div ref={ref}>
+        <TapToReveal active={active} hint={`Toca para revelar el ${p.corto}`} onReveal={celebrar}>
+          {() => (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-end gap-4">
+                <div className={cn("font-black leading-[.85] tracking-[-0.05em]", p.text)} style={{ fontSize: "clamp(84px, 28vw, 132px)" }}>
+                  {g.lugar}<span className="align-top text-[0.32em] font-bold ml-0.5">{PLACE_SUFFIX[g.lugar]}</span>
+                </div>
+                <Foto g={g} size={g.lugar === 1 ? 120 : 100} />
+              </div>
+              <div className="font-black tracking-[-0.01em] text-foreground leading-[1.05]" style={{ fontSize: "clamp(30px, 8.5vw, 42px)" }}>{g.nombre}</div>
+            </div>
+          )}
+        </TapToReveal>
+      </div>
+      <motion.div variants={rise}>
+        <Card className="rounded-2xl border-border shadow-sm">
+          <CardContent className="p-3 pr-4 flex items-center gap-3">
+            <div className="relative w-11 h-11 shrink-0">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-[.55]"><Orb size="sm" speaking /></div>
+            </div>
+            <p className="italic text-[16px] leading-[1.35] text-foreground">“{g.cita}”</p>
+          </CardContent>
+        </Card>
+      </motion.div>
+      <motion.p variants={rise} className="text-[14px] leading-relaxed text-muted-foreground max-w-[36ch]">{g.detalle}</motion.p>
+    </Slide>
+  );
+}
+
+/** Podio: cada escalón se puede tocar para aplaudir (confeti desde ahí). */
+function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[] }) {
+  const [aplausos, setAplausos] = useState(0);
+  const reduced = useReducedMotion();
+  useEffect(() => { if (!active) setAplausos(0); }, [active]);
+  const aplaudir = (e: React.MouseEvent<HTMLButtonElement>, g: WrappedGanador) => {
+    setAplausos((n) => n + 1);
+    if (!reduced) confettiFrom(e.currentTarget, { particleCount: g.lugar === 1 ? 90 : 50 });
+  };
+  return (
+    <Slide active={active} label="Podio" blobs={["bg-gold", "bg-primary"]}>
+      <Eyebrow>El podio</Eyebrow>
+      <H2 text={`${W.titulo} ${W.anio}`} />
+      <motion.div variants={rise} className="flex items-center gap-2 text-[14px] text-muted-foreground">
+        <Hand className="w-4 h-4 text-primary" />
+        {aplausos === 0 ? "Toquen un escalón para aplaudir." : aplausos < 5 ? `¡Eso! ${aplausos} ${aplausos === 1 ? "aplauso" : "aplausos"}. Sigan.` : `${aplausos} aplausos. ¡Qué ovación!`}
+      </motion.div>
+      <motion.div variants={stagger(0.25)} className="grid grid-cols-3 gap-2.5 items-end mt-1" style={{ height: "42vh", maxHeight: 330 }}>
+        {podio.map((g) => {
+          const h = g.lugar === 1 ? "52%" : g.lugar === 2 ? "38%" : "28%";
+          const bar = g.lugar === 1 ? "bg-gradient-to-b from-gold to-amber-500" : g.lugar === 2 ? "bg-gradient-to-b from-muted to-muted-foreground/40" : "bg-gradient-to-b from-accent to-orange-400";
+          return (
+            <motion.div key={g.lugar} variants={rise} className="h-full flex flex-col justify-end items-center gap-2 text-center">
+              <Foto g={g} size={g.lugar === 1 ? 64 : 52} />
+              <div className="font-bold text-[13px] leading-[1.15] text-foreground text-balance">{g.nombre}</div>
+              <div className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">{g.sede.replace("División Élite de ", "")}</div>
+              <motion.button type="button" variants={growY} whileTap={{ scale: 0.95 }} onClick={(e) => aplaudir(e, g)} className={cn("w-full rounded-t-xl flex items-start justify-center pt-2.5 font-black text-[26px] text-white origin-bottom shadow-sm cursor-pointer", bar, g.lugar === 2 && "text-foreground")} style={{ height: h }} aria-label={`Aplaudir a ${g.nombre}`}>
+                {g.lugar}
+              </motion.button>
+            </motion.div>
+          );
+        })}
+      </motion.div>
+    </Slide>
+  );
+}
+
+/* ====================================================================== */
+
+export default function Wrapped() {
+  const reduced = useReducedMotion();
+  const deckRef = useRef<HTMLDivElement>(null);
+  const musicRef = useRef<HTMLAudioElement | null>(null);
+
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const autoStart = params.get("auto") === "1";
+  const startSlide = Math.max(0, Number(params.get("slide") ?? 0) || 0);
+
+  const [active, setActive] = useState(startSlide);
+  const [started, setStarted] = useState(autoStart);
+  const [muted, setMuted] = useState(autoStart);
+  const [musicOk, setMusicOk] = useState(true);
+
+  const ganadores = useMemo(() => [...W.ganadores].sort((a, b) => b.lugar - a.lugar), []); // 3º, 2º, 1º
+  const podio = useMemo(() => {
+    const by = (n: 1 | 2 | 3) => W.ganadores.find((g) => g.lugar === n);
+    return [by(2), by(1), by(3)].filter(Boolean) as WrappedGanador[];
+  }, []);
+  const hayMomentos = W.momentos.length > 0;
+
+  // Orden de pantallas. Se numeran al renderizar con `next()`.
+  const slideCount = 7 + ganadores.length + (hayMomentos ? 1 : 0);
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = `${W.titulo} ${W.anio} · Wrapped`;
+    return () => { document.title = prev; };
+  }, []);
+
+  /* ---- música ---- */
+  useEffect(() => {
+    const music = new Audio(W.audio.musica);
+    music.loop = true;
+    music.preload = "auto";
+    music.volume = 0.35;
+    music.addEventListener("error", () => setMusicOk(false));
+    musicRef.current = music;
+    return () => { music.pause(); musicRef.current = null; };
+  }, []);
+  useEffect(() => { if (musicRef.current) musicRef.current.muted = muted; }, [muted]);
+  const start = useCallback(() => {
+    setStarted(true);
+    const m = musicRef.current;
+    if (m && !muted) m.play().catch(() => setMusicOk(false));
+  }, [muted]);
+
+  /* ---- pantalla activa ---- */
+  useEffect(() => {
+    const deck = deckRef.current;
+    if (!deck || startSlide === 0) return;
+    deck.scrollTo({ top: Math.min(startSlide, slideCount - 1) * deck.clientHeight, behavior: "auto" });
+  }, [startSlide, slideCount]);
+
+  useEffect(() => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    const sections = Array.from(deck.querySelectorAll<HTMLElement>("[data-slide]"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.intersectionRatio > 0.6) setActive(Number((e.target as HTMLElement).dataset.slide));
+      });
+    }, { root: deck, threshold: [0.6] });
+    sections.forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, [hayMomentos]);
+
+  const go = useCallback((delta: number) => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    const h = deck.clientHeight;
+    const cur = Math.round(deck.scrollTop / h);
+    const next = Math.max(0, Math.min(slideCount - 1, cur + delta));
+    deck.scrollTo({ top: next * h, behavior: reduced ? "auto" : "smooth" });
+  }, [slideCount, reduced]);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (["ArrowDown", "PageDown", " "].includes(ev.key)) { ev.preventDefault(); go(1); }
+      else if (["ArrowUp", "PageUp"].includes(ev.key)) { ev.preventDefault(); go(-1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
+
+  const share = useCallback(async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: `${W.titulo} ${W.anio} · Wrapped`, url });
+      else await navigator.clipboard.writeText(url);
+    } catch { /* cancelado */ }
+  }, []);
+
+  const celebrarCierre = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (reduced) return;
+    confettiFrom(e.currentTarget, { particleCount: 120, spread: 110 });
+  };
+
+  let idx = 0;
+  const next = () => idx++;
+  const sec = "h-full snap-start snap-always";
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-background text-foreground" style={{ fontFamily: FONT }}>
+      <div className="relative h-full max-w-[520px] mx-auto bg-card sm:shadow-[0_0_0_1px_hsl(var(--border)),0_30px_80px_-20px_rgba(46,45,130,.25)]">
+        {/* Cabecera: progreso tipo historias + logo */}
+        <div className="absolute top-0 left-0 right-0 z-30 px-4" style={{ paddingTop: "calc(10px + env(safe-area-inset-top, 0px))" }}>
+          <div className="flex gap-1" aria-hidden>
+            {Array.from({ length: slideCount }).map((_, i) => (
+              <span key={i} className="relative flex-1 h-[3px] rounded-full overflow-hidden bg-muted">
+                <span className="absolute inset-0 origin-left bg-primary transition-transform duration-500" style={{ transform: i <= active ? "scaleX(1)" : "scaleX(0)" }} />
+              </span>
+            ))}
+          </div>
+          <div className="mt-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <img src={logoSenoriales} alt="Centro de Negocios" className="h-8 w-auto" />
+              <span className="text-[13px] font-bold text-foreground leading-tight">Centro de Negocios</span>
+            </div>
+            <Badge variant="outline" className="rounded-full gap-1 border-border text-muted-foreground font-medium bg-card/80 backdrop-blur">
+              <Trophy className="w-3 h-3 text-gold" /> {active + 1} / {slideCount}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Controles */}
+        <div className="absolute z-30 right-3 flex items-center gap-2" style={{ bottom: "calc(14px + env(safe-area-inset-bottom, 0px))" }}>
+          <Button type="button" variant="outline" size="icon" onClick={() => setMuted((m) => !m)} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label={muted ? "Activar música" : "Silenciar"}>
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </Button>
+          <Button type="button" variant="outline" size="icon" onClick={share} className="rounded-full bg-card/90 backdrop-blur shadow-sm" aria-label="Compartir">
+            <Share2 className="w-4 h-4" />
+          </Button>
+        </div>
+
+        {/* Compuerta: el audio sólo arranca con un gesto del usuario */}
+        <AnimatePresence>
+          {!started && (
+            <motion.div key="gate" exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.5 }} className="absolute inset-0 z-40 grid place-items-center bg-card/95 backdrop-blur-md">
+              <motion.div variants={stagger(0.12)} initial="hidden" animate="show" className="flex flex-col items-center gap-3 text-center px-8">
+                <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-36 max-h-[18vh] w-auto" />
+                <motion.p variants={rise} className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary max-w-full text-balance">{W.organizacion}</motion.p>
+                <Kinetic text={`${W.titulo} ${W.anio}`} className="justify-center font-black text-foreground text-balance" style={{ fontSize: "clamp(28px, 8vw, 38px)" }} />
+                <motion.div variants={pop} className="mt-1"><MargaritaTocable size="md" /></motion.div>
+                <motion.p variants={rise} className="text-[15px] text-muted-foreground max-w-[30ch]">¿Están listos? Suban el volumen y toquen <strong className="text-foreground">Empezar</strong>.</motion.p>
+                <motion.div variants={rise} className="flex flex-col items-center gap-2 mt-1">
+                  <Button type="button" size="lg" onClick={start} className="rounded-full px-8 font-bold shadow-md animate-pulse hover:animate-none">
+                    <Play className="w-4 h-4 mr-2" /> Empezar
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => { setMuted(true); setStarted(true); }} className="text-muted-foreground">
+                    Ver sin sonido
+                  </Button>
+                </motion.div>
+                {!musicOk && <p className="text-[12px] text-destructive">No se encontró la música de fondo.</p>}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Pantallas */}
+        <div ref={deckRef} className="h-full overflow-y-auto snap-y snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+
+          {/* 0. Portada */}
+          <section data-slide={next()} className={sec}>
+            <Slide active={active === 0 && started} label="Portada" blobs={["bg-primary", "bg-lime"]} hint="Desliza hacia abajo para empezar">
+              <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-32 max-h-[16vh] w-auto self-center" />
+              <Eyebrow className="self-center">{W.organizacion}</Eyebrow>
+              <motion.div variants={rise} className="font-black leading-[.9] tracking-[-0.04em] bg-gradient-to-r from-primary via-turquoise to-lime bg-clip-text text-transparent" style={{ fontSize: "clamp(72px, 23vw, 112px)" }}>
+                {W.anio}
+              </motion.div>
+              <Kinetic text={W.titulo} className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(36px, 10.5vw, 52px)" }} />
+              <motion.div variants={rise} className="flex items-center gap-1 -ml-3">
+                <MargaritaTocable size="sm" />
+                <Card className="rounded-2xl rounded-bl-md border-border shadow-sm flex-1">
+                  <CardContent className="p-3.5 text-[14px] leading-relaxed text-foreground">{W.coach.intro}</CardContent>
+                </Card>
+              </motion.div>
+            </Slide>
+          </section>
+
+          {/* 1. El camino */}
+          <section data-slide={next()} className={sec}>
+            <Slide active={active === 1} label="El camino" blobs={["bg-accent", "bg-primary"]}>
+              <Eyebrow>El camino</Eyebrow>
+              <H2 text="Cinco fechas, un podio" />
+              <motion.ol variants={rise} className="relative list-none m-0 pl-[22px] flex flex-col gap-3.5 border-l-2 border-border">
+                <motion.span variants={growY} aria-hidden className="absolute left-[-2px] top-0 bottom-0 w-[2px] origin-top bg-gradient-to-b from-primary via-turquoise to-lime" />
+                {W.hitos.map((h) => (
+                  <motion.li key={h.fecha} variants={rise} className="relative">
+                    <span aria-hidden className={cn("absolute left-[-29px] top-[6px] w-3 h-3 rounded-full box-border border-2 border-primary", h.final ? "bg-primary shadow-[0_0_0_6px_hsl(var(--primary)/.15)]" : "bg-card")} />
+                    <span className="block font-bold text-[18px] leading-[1.1] text-primary">{h.fecha}</span>
+                    <span className="text-[14px] text-muted-foreground">{h.texto}</span>
+                  </motion.li>
+                ))}
+              </motion.ol>
+            </Slide>
+          </section>
+
+          {/* 2. Cifras reales (toca para revelar) */}
+          <section data-slide={next()} className={sec}>
+            <CifrasSlide active={active === 2} />
+          </section>
+
+          {/* 3. Mini quiz + ranking de escenarios */}
+          <section data-slide={next()} className={sec}>
+            <EscenariosSlide active={active === 3} />
+          </section>
+
+          {/* 4. Frases (toca para la siguiente) */}
+          <section data-slide={next()} className={sec}>
+            <FrasesSlide active={active === 4} />
+          </section>
+
+          {/* 5-7. Ganadores (3º, 2º, 1º), cada uno se revela con un toque */}
+          {ganadores.map((g, i) => (
+            <section key={g.lugar} data-slide={next()} className={sec}>
+              <WinnerSlide g={g} active={active === 5 + i} />
+            </section>
+          ))}
+
+          {/* Podio (toca para aplaudir) */}
+          <section data-slide={next()} className={sec}>
+            <PodioSlide active={active === 5 + ganadores.length} podio={podio} />
+          </section>
+
+          {/* Momentos (sólo si hay fotos) */}
+          {hayMomentos && (
+            <section data-slide={next()} className={sec}>
+              <Slide active={active === 6 + ganadores.length} label="Momentos" blobs={["bg-primary", "bg-turquoise"]}>
+                <Eyebrow>Momentos</Eyebrow>
+                <H2 text="Lo que vivimos" />
+                <motion.div variants={stagger(0.1)} className="grid grid-cols-2 gap-2.5">
+                  {W.momentos.slice(0, 6).map((m, i) => (
+                    <motion.figure key={m.src} variants={pop} className={cn("m-0 rounded-2xl overflow-hidden bg-muted border border-border", i === 0 && W.momentos.length % 2 === 1 && "col-span-2")} style={{ aspectRatio: i === 0 && W.momentos.length % 2 === 1 ? "16/9" : "1" }}>
+                      <img src={m.src} alt={m.caption ?? ""} className="w-full h-full object-cover" loading="lazy" />
+                    </motion.figure>
+                  ))}
+                </motion.div>
+              </Slide>
+            </section>
+          )}
+
+          {/* Cierre */}
+          <section data-slide={next()} className={sec}>
+            <Slide active={active === slideCount - 1} label="Cierre" blobs={["bg-turquoise", "bg-primary"]} hint={false} center>
+              <motion.div variants={rise} className="flex items-center gap-2">
+                <Orb size="sm" speaking />
+                <div className="text-left"><strong className="text-foreground">{W.coach.nombre}</strong><br /><span className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{W.coach.rol}</span></div>
+              </motion.div>
+              <H2 text={W.cierre.titulo} size="clamp(20px, 6vw, 28px)" className="justify-center" />
+              <motion.p variants={rise} className="text-[13px] leading-relaxed text-muted-foreground max-w-[40ch]">{W.cierre.texto}</motion.p>
+              <motion.div variants={rise} className="w-full">
+                <Card className="rounded-2xl border-dashed border-primary/40 bg-primary/5 shadow-none text-left">
+                  <CardContent className="p-3.5 text-[13px] text-foreground flex gap-2">
+                    <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <span><strong className="text-primary">Aquí entre nosotros:</strong> {W.cierre.adelanto}</span>
+                  </CardContent>
+                </Card>
+              </motion.div>
+              <motion.p variants={rise} className="italic text-[19px] leading-[1.3] text-foreground">{W.cierre.despedida}</motion.p>
+              <motion.div variants={rise} className="flex flex-wrap items-center justify-center gap-2">
+                <Button type="button" onClick={celebrarCierre} className="rounded-full font-bold">
+                  <PartyPopper className="w-4 h-4 mr-2" /> ¡Felicitar!
+                </Button>
+                <Button type="button" variant="outline" onClick={share} className="rounded-full font-bold">
+                  <Share2 className="w-4 h-4 mr-2" /> Compartir
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => deckRef.current?.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })} className="rounded-full">
+                  <RotateCcw className="w-4 h-4 mr-2" /> Ver de nuevo
+                </Button>
+              </motion.div>
+              <motion.img variants={pop} src={logoSenoriales} alt="Centro de Negocios" className="h-32 max-h-[15vh] w-auto mt-1" />
+              <motion.p variants={rise} className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{W.organizacion}</motion.p>
+            </Slide>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
