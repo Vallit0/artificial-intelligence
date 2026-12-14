@@ -1,4 +1,4 @@
-# Fotos del Wrapped (/wrapped)
+# Fotos del Wrapped (ruta /wrapped, assets en public/torneo-2026)
 
 Coloca aquí las fotos. Los nombres que la página busca por defecto:
 

@@ -9,8 +9,8 @@
  * de 2026. Consulta hecha el 2026-12-14. Las frases son citas reales de
  * las conversaciones, sin nombres.
  *
- * Fotos: colocar los archivos en `public/wrapped/fotos/` y referenciarlos
- * con ruta absoluta (`/wrapped/fotos/archivo.jpg`). Si una foto no existe,
+ * Fotos: colocar los archivos en `public/torneo-2026/fotos/` y referenciarlos
+ * con ruta absoluta (`/torneo-2026/fotos/archivo.jpg`). Si una foto no existe,
  * la página muestra un avatar con iniciales en su lugar.
  */
 
@@ -103,7 +103,7 @@ export const wrapped2026 = {
       sede: "Mérida",
       cita: "Cada vez que practicamos juntas noté tu disciplina para repasar lo que no salía bien en la ronda anterior.",
       detalle: "No ganó por suerte: ganó por constancia. Ese tercer lugar lo construyó ella, pregunta por pregunta.",
-      foto: "/wrapped/fotos/cleo-echeverria.jpg",
+      foto: "/torneo-2026/fotos/cleo-echeverria.jpg",
     },
     {
       lugar: 2,
@@ -112,7 +112,7 @@ export const wrapped2026 = {
       cita: "Lo que más recuerdo de nuestras prácticas es que nunca repetías el mismo error dos veces.",
       detalle:
         "Un estilo directo y seguro desde la primera ronda de su sede. Cada semana llegaba con más preguntas y más ganas de encontrar el ángulo que le faltaba.",
-      foto: "/wrapped/fotos/juan-pablo-castellanos.jpg",
+      foto: "/torneo-2026/fotos/juan-pablo-castellanos.jpg",
     },
     {
       lugar: 1,
@@ -121,13 +121,13 @@ export const wrapped2026 = {
       cita: "No hubo ronda floja. No hubo sesión de práctica a medias. Consistencia absoluta.",
       detalle:
         "Trabajamos cada escenario de objeciones y cada guion de prospección, y cada vez llegaba más preparada que la anterior. Hoy no solo ganó un torneo: demostró lo que es la excelencia en acción.",
-      foto: "/wrapped/fotos/carol-gonzalez.jpg",
+      foto: "/torneo-2026/fotos/carol-gonzalez.jpg",
     },
   ] as WrappedGanador[],
 
   /**
    * Galería "Momentos". Si está vacía, la pantalla no se muestra.
-   * Ejemplo: { src: "/wrapped/fotos/gran-final.jpg", caption: "Gran Final · 23 de septiembre" }
+   * Ejemplo: { src: "/torneo-2026/fotos/gran-final.jpg", caption: "Gran Final · 23 de septiembre" }
    */
   momentos: [] as WrappedMomento[],
 
@@ -142,7 +142,7 @@ export const wrapped2026 = {
 
   audio: {
     /** Loop de fondo. Reemplazar por una pista con licencia si se desea. */
-    musica: "/wrapped/musica-fondo.mp3",
+    musica: "/torneo-2026/musica-fondo.mp3",
   },
 };
 
