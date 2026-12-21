@@ -1,0 +1,19 @@
+src/pages/Wrapped.tsx
+  s_0d7d4efa701b6f::t_f3c93669dddf08 404,406,410-411,830
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e6909d61bf3f837dd91eb58163afaa83212a7fa4",
+  "prompts": {},
+  "sessions": {
+    "s_0d7d4efa701b6f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15ab9f04-f3dc-4b6e-b860-a667212f5c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
