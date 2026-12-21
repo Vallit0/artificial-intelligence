@@ -401,15 +401,14 @@ function AnioSlide({ active }: { active: boolean }) {
               <CountUp to={A.minutos} active={active && open} />
             </div>
             <div className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(20px, 6vw, 28px)" }}>minutos practicando con Margarita</div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               {[
-                { v: A.asesores, l: "asesores en la plataforma", c: "text-primary" },
-                { v: A.practicaron, l: "ya practicaron conmigo", c: "text-turquoise" },
+                { v: A.asesores, l: "asesores en la plataforma", c: "text-turquoise" },
                 { v: A.sesiones, l: "sesiones de práctica", c: "text-accent" },
               ].map((s) => (
                 <Card key={s.l} className="rounded-2xl wr-clay">
-                  <CardContent className="p-3">
-                    <StatCard value={<span className={s.c}><CountUp to={s.v} active={active && open} /></span>} label={s.l} className="[&>p:first-child]:text-[24px] [&>p:first-child]:md:text-[24px] [&>p:last-child]:text-[11px]" />
+                  <CardContent className="p-4">
+                    <StatCard value={<span className={s.c}><CountUp to={s.v} active={active && open} /></span>} label={s.l} className="[&>p:first-child]:text-[34px] [&>p:first-child]:md:text-[34px]" />
                   </CardContent>
                 </Card>
               ))}
@@ -828,7 +827,7 @@ export default function Wrapped() {
       { label: "Portada", spec: { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro], icon: "chispas" } },
       { label: "El camino", spec: { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`), icon: "calendario", lineIcons: W.hitos.map((h) => (h.final ? "trofeo" : "estrella")) } },
       { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`, ...[...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${PLACE[g.lugar].corto}: ${g.nombre} · ${g.sede.replace("División Élite de ", "")}`)], icon: "audifonos", lineIcons: ["reloj", "fuego", "medalla-1", "medalla-2", "medalla-3"] } },
-      { label: "El año", spec: { eyebrow: "En todo 2026, con Margarita", headline: fmt(W.anual.minutos), sub: "minutos de práctica en la plataforma", lines: [`${fmt(W.anual.asesores)} asesores, ${fmt(W.anual.practicaron)} ya practicaron`, ...W.anual.paisesDetalle.map((p) => `${p.nombre}: ${fmt(p.minutos)} min · ${p.sedes} ${p.sedes === 1 ? "sede" : "sedes"}`), `Mes pico: ${W.anual.mesPico.nombre}, ${fmt(W.anual.mesPico.minutos)} min`], icon: "calendario", lineIcons: ["estrella", "globo", "globo", "fuego"] } },
+      { label: "El año", spec: { eyebrow: "En todo 2026, con Margarita", headline: fmt(W.anual.minutos), sub: "minutos de práctica en la plataforma", lines: [`${fmt(W.anual.asesores)} asesores en la plataforma · ${fmt(W.anual.sesiones)} sesiones`, ...W.anual.paisesDetalle.map((p) => `${p.nombre}: ${fmt(p.minutos)} min · ${p.sedes} ${p.sedes === 1 ? "sede" : "sedes"}`), `Mes pico: ${W.anual.mesPico.nombre}, ${fmt(W.anual.mesPico.minutos)} min`], icon: "calendario", lineIcons: ["estrella", "globo", "globo", "fuego"] } },
       { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`), icon: "telefono", lineIcons: ["grafica", "grafica", "grafica", "grafica"] } },
       { label: "Frases", spec: { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`), icon: "microfono", lineIcons: W.frases.slice(0, 3).map(() => "globo") } },
     ];
