@@ -28,14 +28,15 @@ import { sfx } from "@/lib/wrapped-sfx";
  * `Avatar`, `Badge` y `Button`. Tipografía Roboto sólo en esta página.
  *
  * Es interactivo: cada pantalla pide un gesto (deslizar, tocar para revelar,
- * responder un mini quiz, avanzar frases, aplaudir en el podio, tocar a
+ * responder un mini quiz, avanzar frases, aplaudir al podio en Cifras, tocar a
  * Margarita). Todo el contenido (cifras reales de ElevenLabs incluidas) viene
  * de `src/data/wrapped2026.ts`.
  *
  * Parámetros de URL: `?auto=1` salta la compuerta (silenciado), `?slide=N`
  * arranca en una pantalla concreta, `?still=1` pinta todo sin animaciones ni
- * bloqueos "toca para revelar" (para capturas/QA), `?share=1` abre la hoja de compartir
- * y `?foto=1` abre la cabina de fotos.
+ * bloqueos "toca para revelar" (para capturas/QA), `?share=1` abre la hoja de compartir,
+ * `?foto=1` abre la cabina de fotos y `?tab=pais|sedes|meses` fija la pestaña de la
+ * pantalla "El año".
  */
 
 const W = wrapped2026;
@@ -359,7 +360,136 @@ function CifrasSlide({ active }: { active: boolean }) {
       <motion.div variants={rise} className="flex flex-wrap gap-2">
         {W.actividad.sedes.map((s) => <FeatureBadge key={s} className="px-3 py-1 text-[12px] wr-clay-pill">{s}</FeatureBadge>)}
       </motion.div>
+      <PodioMini active={active} />
       <motion.p variants={rise} className="text-[12px] text-muted-foreground">Fuente: conversaciones con los agentes de Margarita, del 19 de agosto al 23 de septiembre.</motion.p>
+    </Slide>
+  );
+}
+
+/**
+ * El año completo en la plataforma (no sólo el torneo): toca para revelar los
+ * minutos del año y luego pestañas País / Sedes / Meses. Cifras de `W.anual`
+ * (base de datos de producción, mismo corte que el Excel del informe anual).
+ */
+type AnioTab = "pais" | "sedes" | "meses";
+const ANIO_TABS: Array<{ id: AnioTab; label: string }> = [
+  { id: "pais", label: "Por país" },
+  { id: "sedes", label: "Por sede" },
+  { id: "meses", label: "Mes a mes" },
+];
+function AnioSlide({ active }: { active: boolean }) {
+  const A = W.anual;
+  // `?tab=pais|sedes|meses` fija la pestaña inicial (para capturas/QA).
+  const initialTab = useMemo<AnioTab>(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return ANIO_TABS.some((x) => x.id === t) ? (t as AnioTab) : "pais";
+  }, []);
+  const [tab, setTab] = useState<AnioTab>(initialTab);
+  useEffect(() => { if (!active) setTab(initialTab); }, [active, initialTab]);
+  const maxSede = A.sedesDetalle[0]?.minutos ?? 1;
+  const maxMes = Math.max(...A.meses.map((m) => m.minutos));
+  const pct = (n: number) => Math.round((100 * n) / A.minutos);
+  const flag = (p: "GT" | "MX") => A.paisesDetalle.find((x) => x.codigo === p)?.bandera;
+  const panel = "flex flex-col gap-2.5";
+  return (
+    <Slide active={active} label="El año" blobs={["bg-primary", "bg-gold"]} deco={[{ src: "calendario", className: "right-4 top-[11%]", size: 92, rotate: -6 }, { src: "grafica", className: "left-3 bottom-[10%]", size: 64, delay: 0.6, rotate: 8 }]} blob={{ className: "-left-16 top-[26%]", color: "#fdeccd", size: 190 }}>
+      <Eyebrow>Y en todo 2026…</Eyebrow>
+      <TapToReveal active={active} hint="Toca para ver el año completo">
+        {(open) => (
+          <div className="flex flex-col gap-4">
+            <div className="font-black leading-[.95] tracking-[-0.03em] text-primary" style={{ fontSize: "clamp(58px, 18vw, 88px)" }}>
+              <CountUp to={A.minutos} active={active && open} />
+            </div>
+            <div className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(20px, 6vw, 28px)" }}>minutos practicando con Margarita</div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { v: A.asesores, l: "asesores en la plataforma", c: "text-primary" },
+                { v: A.practicaron, l: "ya practicaron conmigo", c: "text-turquoise" },
+                { v: A.sesiones, l: "sesiones de práctica", c: "text-accent" },
+              ].map((s) => (
+                <Card key={s.l} className="rounded-2xl wr-clay">
+                  <CardContent className="p-3">
+                    <StatCard value={<span className={s.c}><CountUp to={s.v} active={active && open} /></span>} label={s.l} className="[&>p:first-child]:text-[24px] [&>p:first-child]:md:text-[24px] [&>p:last-child]:text-[11px]" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div role="tablist" aria-label="Ver el año por" className="inline-flex self-start gap-1 p-1 rounded-full bg-muted wr-clay-pill">
+              {ANIO_TABS.map((t) => (
+                <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { if (tab !== t.id) { sfx.tick(); setTab(t.id); } }} className={cn("rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors", tab === t.id ? "bg-primary text-primary-foreground wr-clay-btn" : "text-muted-foreground hover:text-foreground")}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <AnimatePresence mode="wait">
+              {tab === "pais" && (
+                <motion.div key="pais" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3, ease: EASE }} className={panel}>
+                  {A.paisesDetalle.map((p, i) => (
+                    <motion.div key={p.codigo} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.1 }}>
+                      <Card className="rounded-2xl wr-clay">
+                        <CardContent className="p-3.5 flex flex-col gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <img src={p.bandera} alt="" className="w-8 h-6 rounded-md object-cover shadow-sm" />
+                            <div className="flex-1 leading-tight">
+                              <div className="font-bold text-[15px] text-foreground">{p.nombre}</div>
+                              <div className="text-[11px] text-muted-foreground">{p.sedes} {p.sedes === 1 ? "sede" : "sedes"} · {fmt(p.asesores)} asesores · {fmt(p.practicaron)} practicaron</div>
+                            </div>
+                            <div className="text-right leading-tight">
+                              <div className="font-black tabular-nums text-[20px] text-primary">{fmt(p.minutos)}</div>
+                              <div className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">minutos · {pct(p.minutos)}%</div>
+                            </div>
+                          </div>
+                          <Progress value={(p.minutos / A.minutos) * 100} className="h-2.5 bg-muted [&>div]:duration-1000 [&>div]:ease-out [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-turquoise" />
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                  <p className="text-[11px] text-muted-foreground">Además, {fmt(A.sinSede.asesores)} asesores de los primeros meses ({fmt(A.sinSede.minutos)} min) aún no tenían sede asignada.</p>
+                </motion.div>
+              )}
+              {tab === "sedes" && (
+                <motion.ol key="sedes" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3, ease: EASE }} className={cn(panel, "list-none m-0 p-0 gap-2")}>
+                  {A.sedesDetalle.map((s, i) => (
+                    <motion.li key={s.nombre} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.06 }}>
+                      <div className="flex items-baseline justify-between gap-3 text-[14px]">
+                        <span className={cn("flex items-center gap-2 font-medium text-foreground", i === 0 && "text-[16px] font-bold")}>
+                          <span className="w-5 text-right tabular-nums text-muted-foreground text-[12px]">{i + 1}.</span>
+                          <img src={flag(s.pais)} alt={s.pais} className="w-5 h-3.5 rounded-[3px] object-cover" />
+                          {s.nombre}
+                          <span className="text-[11px] font-normal text-muted-foreground">{s.practicaron}/{s.asesores}</span>
+                        </span>
+                        <span className={cn("font-black tabular-nums", i === 0 ? "text-primary" : "text-foreground")}>{fmt(s.minutos)}<span className="text-[10px] font-medium text-muted-foreground ml-1">min</span></span>
+                      </div>
+                      <Progress value={(s.minutos / maxSede) * 100} className={cn("h-2 mt-1 bg-muted [&>div]:duration-1000 [&>div]:ease-out", i === 0 ? "[&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-accent" : "[&>div]:bg-gradient-to-r [&>div]:from-turquoise [&>div]:to-primary")} />
+                    </motion.li>
+                  ))}
+                  <p className="text-[11px] text-muted-foreground mt-1">Junto a cada sede: asesores que practicaron / asesores registrados.</p>
+                </motion.ol>
+              )}
+              {tab === "meses" && (
+                <motion.div key="meses" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3, ease: EASE }} className={panel}>
+                  <div className="flex items-end gap-1.5 h-[150px]">
+                    {A.meses.map((m, i) => {
+                      const pico = m.minutos === maxMes;
+                      return (
+                        <div key={m.mes} className="flex-1 h-full flex flex-col justify-end items-center gap-1">
+                          <span className={cn("text-[10px] font-bold tabular-nums", pico ? "text-primary" : "text-muted-foreground")}>{m.minutos >= 1000 ? `${(m.minutos / 1000).toFixed(1)}k` : m.minutos}</span>
+                          <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.08 + i * 0.06, duration: 0.6, ease: EASE }} className={cn("w-full rounded-t-xl origin-bottom wr-clay-step", pico ? "bg-gradient-to-b from-primary to-accent" : m.parcial ? "bg-gradient-to-b from-muted to-muted-foreground/30" : "bg-gradient-to-b from-turquoise to-primary/70")} style={{ height: `${Math.max(6, (m.minutos / maxMes) * 100)}%` }} aria-label={`${m.mes}: ${fmt(m.minutos)} minutos`} />
+                          <span className={cn("text-[10px] uppercase tracking-wide", pico ? "font-bold text-primary" : "text-muted-foreground")}>{m.mes}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[12px] text-muted-foreground">
+                    El pico fue <strong className="text-foreground">{A.mesPico.nombre}</strong>, el mes del torneo: {fmt(A.mesPico.minutos)} minutos y {A.mesPico.activos} asesores activos. El día más intenso del año: el {A.diaPico.fecha}, con {A.diaPico.sesiones} sesiones. Diciembre va al corte del 21.
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+      </TapToReveal>
+      <motion.p variants={rise} className="text-[12px] text-muted-foreground">Fuente: {A.fuente} · {A.periodo}.</motion.p>
     </Slide>
   );
 }
@@ -473,83 +603,51 @@ function FrasesSlide({ active }: { active: boolean }) {
   );
 }
 
-function WinnerSlide({ g, active }: { g: WrappedGanador; active: boolean }) {
-  const p = PLACE[g.lugar];
-  const ref = useRef<HTMLDivElement>(null);
+/**
+ * Podio compacto dentro de la pantalla "Cifras": los tres ganadores del torneo
+ * en una tarjeta; tocar a cada uno aplaude (confeti + aplausos).
+ */
+function PodioMini({ active }: { active: boolean }) {
   const reduced = useReducedMotion();
-  const celebrar = () => {
-    if (g.lugar === 1) sfx.fanfare(); else sfx.party();
-    if (reduced) return;
-    confettiFrom(ref.current, { particleCount: g.lugar === 1 ? 140 : 70, spread: g.lugar === 1 ? 100 : 70 });
-  };
-  return (
-    <Slide active={active} label={`${g.lugar}º lugar`} blobs={g.lugar === 1 ? ["bg-gold", "bg-primary"] : g.lugar === 2 ? ["bg-muted-foreground", "bg-turquoise"] : ["bg-accent", "bg-primary"]} deco={[{ src: `medalla-${g.lugar}`, className: "right-4 top-[11%]", size: g.lugar === 1 ? 120 : 96, rotate: 8 }, { src: g.lugar === 1 ? "estrella-brillo" : "estrella", className: "right-6 bottom-[14%]", size: 56, delay: 0.6, rotate: -12 }]} blob={{ className: "-right-14 top-[34%]", color: g.lugar === 1 ? "#fdeccd" : g.lugar === 2 ? "#ececf3" : "#fde3da", size: 180 }}>
-      <Eyebrow className={cn(p.soft, p.text)}>{p.label} · {g.sede}</Eyebrow>
-      <div ref={ref}>
-        <TapToReveal active={active} hint={`Toca para revelar el ${p.corto}`} onReveal={celebrar}>
-          {() => (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-end gap-4">
-                <div className={cn("font-black leading-[.85] tracking-[-0.05em]", p.text)} style={{ fontSize: "clamp(84px, 28vw, 132px)" }}>
-                  {g.lugar}<span className="align-top text-[0.32em] font-bold ml-0.5">{PLACE_SUFFIX[g.lugar]}</span>
-                </div>
-                <Foto g={g} size={g.lugar === 1 ? 120 : 100} />
-              </div>
-              <div className="font-black tracking-[-0.01em] text-foreground leading-[1.05]" style={{ fontSize: "clamp(30px, 8.5vw, 42px)" }}>{g.nombre}</div>
-            </div>
-          )}
-        </TapToReveal>
-      </div>
-      <motion.div variants={rise}>
-        <Card className="rounded-2xl wr-clay">
-          <CardContent className="p-3 pr-4 flex items-center gap-3">
-            <div className="relative w-11 h-11 shrink-0">
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-[.55]"><Orb size="sm" speaking /></div>
-            </div>
-            <p className="italic text-[16px] leading-[1.35] text-foreground">“{g.cita}”</p>
-          </CardContent>
-        </Card>
-      </motion.div>
-      <motion.p variants={rise} className="text-[14px] leading-relaxed text-muted-foreground max-w-[36ch]">{g.detalle}</motion.p>
-    </Slide>
-  );
-}
-
-/** Podio: cada escalón se puede tocar para aplaudir (confeti desde ahí). */
-function PodioSlide({ active, podio }: { active: boolean; podio: WrappedGanador[] }) {
   const [aplausos, setAplausos] = useState(0);
-  const reduced = useReducedMotion();
   useEffect(() => { if (!active) setAplausos(0); }, [active]);
+  const ganadores = useMemo(() => [...W.ganadores].sort((a, b) => a.lugar - b.lugar), []);
   const aplaudir = (e: React.MouseEvent<HTMLButtonElement>, g: WrappedGanador) => {
-    sfx.applause(g.lugar === 1 ? 18 : 12);
+    if (g.lugar === 1) sfx.fanfare(); else sfx.applause(12);
     setAplausos((n) => n + 1);
-    if (!reduced) confettiFrom(e.currentTarget, { particleCount: g.lugar === 1 ? 90 : 50 });
+    if (!reduced) confettiFrom(e.currentTarget, { particleCount: g.lugar === 1 ? 90 : 50, spread: 80 });
   };
   return (
-    <Slide active={active} label="Podio" blobs={["bg-gold", "bg-primary"]} deco={[{ src: "trofeo", className: "right-4 top-[11%]", size: 116, rotate: -6 }, { src: "aplausos", className: "left-3 top-[30%]", size: 64, delay: 0.6, rotate: 8 }]} blob={{ className: "-left-16 top-[14%]", color: "#fdeccd", size: 170 }}>
-      <Eyebrow>El podio</Eyebrow>
-      <H2 text={`${W.titulo} ${W.anio}`} />
-      <motion.div variants={rise} className="flex items-center gap-2 text-[14px] text-muted-foreground">
-        <Hand className="w-4 h-4 text-primary" />
-        {aplausos === 0 ? "Toquen un escalón para aplaudir." : aplausos < 5 ? `¡Eso! ${aplausos} ${aplausos === 1 ? "aplauso" : "aplausos"}. Sigan.` : `${aplausos} aplausos. ¡Qué ovación!`}
-      </motion.div>
-      <motion.div variants={stagger(0.25)} className="grid grid-cols-3 gap-2.5 items-end mt-1" style={{ height: "42vh", maxHeight: 330 }}>
-        {podio.map((g) => {
-          const h = g.lugar === 1 ? "52%" : g.lugar === 2 ? "38%" : "28%";
-          const bar = g.lugar === 1 ? "bg-gradient-to-b from-gold to-amber-500" : g.lugar === 2 ? "bg-gradient-to-b from-muted to-muted-foreground/40" : "bg-gradient-to-b from-accent to-orange-400";
-          return (
-            <motion.div key={g.lugar} variants={rise} className="h-full flex flex-col justify-end items-center gap-2 text-center">
-              <Foto g={g} size={g.lugar === 1 ? 64 : 52} />
-              <div className="font-bold text-[13px] leading-[1.15] text-foreground text-balance">{g.nombre}</div>
-              <div className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">{g.sede.replace("División Élite de ", "")}</div>
-              <motion.button type="button" variants={growY} whileTap={{ scale: 0.95 }} onClick={(e) => aplaudir(e, g)} className={cn("w-full rounded-t-2xl flex items-start justify-center pt-2.5 font-black text-[26px] text-white origin-bottom cursor-pointer wr-clay-step", bar, g.lugar === 2 && "text-foreground")} style={{ height: h }} aria-label={`Aplaudir a ${g.nombre}`}>
-                {g.lugar}
-              </motion.button>
-            </motion.div>
-          );
-        })}
-      </motion.div>
-    </Slide>
+    <motion.div variants={rise}>
+      <Card className="rounded-2xl wr-clay">
+        <CardContent className="p-3.5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              <Trophy className="w-4 h-4 text-gold" /> El podio del torneo
+            </div>
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1"><Hand className="w-3.5 h-3.5 text-primary" />{aplausos === 0 ? "Toca para aplaudir" : `${aplausos} ${aplausos === 1 ? "aplauso" : "aplausos"}`}</span>
+          </div>
+          <ol className="list-none m-0 p-0 flex flex-col gap-2">
+            {ganadores.map((g) => {
+              const p = PLACE[g.lugar];
+              return (
+                <li key={g.lugar}>
+                  <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={(e) => aplaudir(e, g)} className={cn("w-full flex items-center gap-3 rounded-2xl px-2.5 py-2 text-left", p.soft)} aria-label={`Aplaudir a ${g.nombre}, ${p.corto}`}>
+                    <span className={cn("font-black leading-none tabular-nums w-9 text-center", p.text)} style={{ fontSize: 26 }}>{g.lugar}<span className="align-top text-[0.4em] font-bold">{PLACE_SUFFIX[g.lugar]}</span></span>
+                    <Foto g={g} size={g.lugar === 1 ? 44 : 38} />
+                    <span className="flex-1 min-w-0 leading-tight">
+                      <span className={cn("block font-bold text-foreground truncate", g.lugar === 1 ? "text-[15px]" : "text-[14px]")}>{g.nombre}</span>
+                      <span className="block text-[11px] text-muted-foreground truncate">{p.label} · {g.sede.replace("División Élite de ", "")}</span>
+                    </span>
+                    <img src={`${CLAY}/medalla-${g.lugar}.png`} alt="" className="w-8 h-8 shrink-0 wr-clay-img" />
+                  </motion.button>
+                </li>
+              );
+            })}
+          </ol>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -629,15 +727,11 @@ export default function Wrapped() {
   const [muted, setMuted] = useState(autoStart);
   const [musicOk, setMusicOk] = useState(true);
 
-  const ganadores = useMemo(() => [...W.ganadores].sort((a, b) => b.lugar - a.lugar), []); // 3º, 2º, 1º
-  const podio = useMemo(() => {
-    const by = (n: 1 | 2 | 3) => W.ganadores.find((g) => g.lugar === n);
-    return [by(2), by(1), by(3)].filter(Boolean) as WrappedGanador[];
-  }, []);
   const hayMomentos = W.momentos.length > 0;
 
   // Orden de pantallas. Se numeran al renderizar con `next()`.
-  const slideCount = 7 + ganadores.length + (hayMomentos ? 1 : 0);
+  // Portada, El camino, Cifras (con podio), El año, Escenarios, Frases, [Momentos], Cierre.
+  const slideCount = 7 + (hayMomentos ? 1 : 0);
 
   useEffect(() => {
     const prev = document.title;
@@ -733,19 +827,15 @@ export default function Wrapped() {
     const items: ShareItem[] = [
       { label: "Portada", spec: { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro], icon: "chispas" } },
       { label: "El camino", spec: { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`), icon: "calendario", lineIcons: W.hitos.map((h) => (h.final ? "trofeo" : "estrella")) } },
-      { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`], icon: "audifonos", lineIcons: ["reloj", "fuego"] } },
+      { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`, ...[...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${PLACE[g.lugar].corto}: ${g.nombre} · ${g.sede.replace("División Élite de ", "")}`)], icon: "audifonos", lineIcons: ["reloj", "fuego", "medalla-1", "medalla-2", "medalla-3"] } },
+      { label: "El año", spec: { eyebrow: "En todo 2026, con Margarita", headline: fmt(W.anual.minutos), sub: "minutos de práctica en la plataforma", lines: [`${fmt(W.anual.asesores)} asesores, ${fmt(W.anual.practicaron)} ya practicaron`, ...W.anual.paisesDetalle.map((p) => `${p.nombre}: ${fmt(p.minutos)} min · ${p.sedes} ${p.sedes === 1 ? "sede" : "sedes"}`), `Mes pico: ${W.anual.mesPico.nombre}, ${fmt(W.anual.mesPico.minutos)} min`], icon: "calendario", lineIcons: ["estrella", "globo", "globo", "fuego"] } },
       { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`), icon: "telefono", lineIcons: ["grafica", "grafica", "grafica", "grafica"] } },
       { label: "Frases", spec: { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`), icon: "microfono", lineIcons: W.frases.slice(0, 3).map(() => "globo") } },
-      ...ganadores.map((g) => ({
-        label: `${PLACE[g.lugar].corto}`,
-        spec: { eyebrow: `${PLACE[g.lugar].label} · ${g.sede}`, headline: g.nombre, sub: PLACE[g.lugar].corto, lines: [`“${g.cita}”`], photo: { src: g.foto, initials: initials(g.nombre) }, accent: g.lugar === 1 ? "#e2a53a" : g.lugar === 2 ? "#6f6a85" : "#f08a6b", icon: `medalla-${g.lugar}`, lineIcons: [g.lugar === 1 ? "estrella-brillo" : "estrella"] },
-      })),
-      { label: "Podio", spec: { eyebrow: "El podio", headline: `${W.titulo} ${W.anio}`, lines: [...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${g.nombre} · ${g.sede}`), icon: "trofeo", lineIcons: ["medalla-1", "medalla-2", "medalla-3"] } },
     ];
     if (hayMomentos) items.push({ label: "Momentos", spec: { eyebrow: "Momentos", headline: "Lo que vivimos", lines: [`${W.titulo} ${W.anio}`], icon: "corazon" } });
     items.push({ label: "Cierre", spec: { eyebrow: "Margarita, tu coach de IA", headline: W.cierre.despedida, lines: [W.cierre.adelanto], icon: "confeti", lineIcons: ["cohete"] } });
     return items;
-  }, [ganadores, hayMomentos]);
+  }, [hayMomentos]);
   const [shareIndex, setShareIndex] = useState(0);
   const [boothOpen, setBoothOpen] = useState(params.get("foto") === "1");
   const photoBrand = useMemo<PhotoFrameBrand>(() => ({ logoSrc: logoSenoriales, iconBase: CLAY, marca: W.marca, marcaSub: W.marcaSub, evento: `${W.titulo} ${W.anio}`, url: shareUrl.replace(/^https?:\/\//, "") }), [shareUrl]);
@@ -867,42 +957,34 @@ export default function Wrapped() {
             {shareBtn()}
           </section>
 
-          {/* 2. Cifras reales (toca para revelar) */}
+          {/* 2. Cifras reales (toca para revelar) + podio del torneo */}
           <section data-slide={next()} className={sec}>
             <CifrasSlide active={active === 2} />
             {shareBtn()}
           </section>
 
-          {/* 3. Mini quiz + ranking de escenarios */}
+          {/* 3. El año completo en la plataforma (país / sedes / meses) */}
           <section data-slide={next()} className={sec}>
-            <EscenariosSlide active={active === 3} />
+            <AnioSlide active={active === 3} />
             {shareBtn()}
           </section>
 
-          {/* 4. Frases (toca para la siguiente) */}
+          {/* 4. Mini quiz + ranking de escenarios */}
           <section data-slide={next()} className={sec}>
-            <FrasesSlide active={active === 4} />
+            <EscenariosSlide active={active === 4} />
             {shareBtn()}
           </section>
 
-          {/* 5-7. Ganadores (3º, 2º, 1º), cada uno se revela con un toque */}
-          {ganadores.map((g, i) => (
-            <section key={g.lugar} data-slide={next()} className={sec}>
-              <WinnerSlide g={g} active={active === 5 + i} />
-              {shareBtn()}
-            </section>
-          ))}
-
-          {/* Podio (toca para aplaudir) */}
+          {/* 5. Frases (toca para la siguiente) */}
           <section data-slide={next()} className={sec}>
-            <PodioSlide active={active === 5 + ganadores.length} podio={podio} />
+            <FrasesSlide active={active === 5} />
             {shareBtn()}
           </section>
 
           {/* Momentos (sólo si hay fotos) */}
           {hayMomentos && (
             <section data-slide={next()} className={sec}>
-              <Slide active={active === 6 + ganadores.length} label="Momentos" blobs={["bg-primary", "bg-turquoise"]}>
+              <Slide active={active === 6} label="Momentos" blobs={["bg-primary", "bg-turquoise"]}>
                 <Eyebrow>Momentos</Eyebrow>
                 <H2 text="Lo que vivimos" />
                 <motion.div variants={stagger(0.1)} className="grid grid-cols-2 gap-2.5">

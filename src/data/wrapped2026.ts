@@ -46,6 +46,34 @@ export interface WrappedMomento {
   caption?: string;
 }
 
+export interface WrappedPais {
+  codigo: "GT" | "MX";
+  nombre: string;
+  bandera: string;
+  asesores: number;
+  practicaron: number;
+  sesiones: number;
+  minutos: number;
+  sedes: number;
+}
+
+export interface WrappedSede {
+  nombre: string;
+  pais: "GT" | "MX";
+  asesores: number;
+  practicaron: number;
+  minutos: number;
+}
+
+export interface WrappedMes {
+  /** Abreviatura del mes ("abr", "may"…). */
+  mes: string;
+  minutos: number;
+  activos: number;
+  /** true si el mes no había terminado al corte. */
+  parcial?: boolean;
+}
+
 export const wrapped2026 = {
   anio: 2026,
   /** Marca de la pieza: "Wrapped" grande y la academia debajo. */
@@ -92,6 +120,68 @@ export const wrapped2026 = {
     { nombre: "Coach de Objeciones", practicas: 187 },
     { nombre: "Examen de Objeciones", practicas: 106 },
   ] as WrappedEscenario[],
+
+  /**
+   * El año completo en la plataforma (no sólo el torneo). Cifras de la base de
+   * datos de producción: 19 de abril (primera sesión) al 21 de diciembre de
+   * 2026, hora local. Excluye cuentas de prueba y de demostración. Es el mismo
+   * corte del Excel `informes/anual-2026/Informe_anual_Senoriales_IA_2026.xlsx`.
+   */
+  anual: {
+    periodo: "19 de abril – 21 de diciembre de 2026",
+    fuente: "base de datos de la plataforma, corte 21 de diciembre de 2026",
+    asesores: 873,
+    practicaron: 457,
+    sesiones: 13110,
+    minutos: 26732,
+    horas: 446,
+    examenes: 713,
+    sedes: 8,
+    paises: 2,
+    mesPico: { nombre: "septiembre", minutos: 8872, activos: 171 },
+    diaPico: { fecha: "8 de septiembre", sesiones: 580 },
+    diaFavorito: "martes",
+    horaFavorita: "10 de la mañana",
+    finDeSemana: 1025,
+    madrugada: 377,
+    paisesDetalle: [
+      { codigo: "GT", nombre: "Guatemala", bandera: "/torneo-2026/flags/gt.png", asesores: 603, practicaron: 339, sesiones: 10282, minutos: 21477, sedes: 3 },
+      { codigo: "MX", nombre: "México", bandera: "/torneo-2026/flags/mx.png", asesores: 189, practicaron: 65, sesiones: 1306, minutos: 2633, sedes: 5 },
+    ] as WrappedPais[],
+    /** Asesores de abril–mayo sin sede asignada (antes del modelo multi-sede). */
+    sinSede: { asesores: 81, practicaron: 53, minutos: 2622 },
+    /** Ordenadas por minutos. */
+    sedesDetalle: [
+      { nombre: "Guatemala", pais: "GT", asesores: 466, practicaron: 271, minutos: 17931 },
+      { nombre: "Cobán", pais: "GT", asesores: 93, practicaron: 56, minutos: 3244 },
+      { nombre: "Tapachula", pais: "MX", asesores: 47, practicaron: 20, minutos: 1007 },
+      { nombre: "Mérida", pais: "MX", asesores: 54, practicaron: 16, minutos: 718 },
+      { nombre: "Tuxtla", pais: "MX", asesores: 14, practicaron: 5, minutos: 402 },
+      { nombre: "Xela", pais: "GT", asesores: 44, practicaron: 12, minutos: 302 },
+      { nombre: "Morelia", pais: "MX", asesores: 46, practicaron: 13, minutos: 295 },
+      { nombre: "Campeche", pais: "MX", asesores: 28, practicaron: 11, minutos: 211 },
+    ] as WrappedSede[],
+    meses: [
+      { mes: "abr", minutos: 155, activos: 18 },
+      { mes: "may", minutos: 1526, activos: 66 },
+      { mes: "jun", minutos: 2040, activos: 70 },
+      { mes: "jul", minutos: 3851, activos: 73 },
+      { mes: "ago", minutos: 3895, activos: 119 },
+      { mes: "sep", minutos: 8872, activos: 171 },
+      { mes: "oct", minutos: 2733, activos: 107 },
+      { mes: "nov", minutos: 2642, activos: 111 },
+      { mes: "dic", minutos: 1018, activos: 58, parcial: true },
+    ] as WrappedMes[],
+    /** Minutos por modo de práctica (la base no guarda el escenario). */
+    modos: [
+      { nombre: "Cliente (role play)", minutos: 6423 },
+      { nombre: "Cliente · Prospección", minutos: 6009 },
+      { nombre: "Objeciones", minutos: 5471 },
+      { nombre: "Coach", minutos: 3481 },
+      { nombre: "Asesora modelo", minutos: 2042 },
+      { nombre: "Exámenes", minutos: 840 },
+    ],
+  },
 
   /** Citas reales de las prácticas, sin nombres. */
   frases: [
