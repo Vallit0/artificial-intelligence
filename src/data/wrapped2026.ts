@@ -1,13 +1,17 @@
 /**
- * Contenido del "Wrapped" del Torneo de la Excelencia 2026 (ruta /wrapped).
+ * Contenido del "Wrapped" 2026 de Margarita (ruta /wrapped): el uso de la
+ * plataforma en todo el año, con el Torneo de la Excelencia como capítulo.
  *
  * Todo lo que se muestra en la página sale de este archivo. Para cambiar
  * textos, cifras, fotos o música no hace falta tocar el componente.
  *
- * Las cifras de actividad salen de ElevenLabs (analytics de los agentes de
- * Margarita) para la ventana del torneo: 19 de agosto al 23 de septiembre
- * de 2026. Consulta hecha el 2026-12-14. Las frases son citas reales de
- * las conversaciones, sin nombres.
+ * El Wrapped cubre el uso de Margarita en TODO 2026 (19 de abril, primera
+ * sesión, al 21 de diciembre). Las cifras de actividad y el desglose por país,
+ * sede y mes salen de la base de datos de producción (corte 2026-12-21); el
+ * ranking de escenarios sale de ElevenLabs (conversaciones por agente en
+ * 2026). El Torneo de la Excelencia (19 ago – 23 sep) es un capítulo del año:
+ * aparece en "El camino" y en el podio. Las frases son citas reales de las
+ * conversaciones, sin nombres.
  *
  * Fotos: colocar los archivos en `public/torneo-2026/fotos/` y referenciarlos
  * con ruta absoluta (`/torneo-2026/fotos/archivo.jpg`). Si una foto no existe,
@@ -31,7 +35,7 @@ export interface WrappedGanador {
 
 export interface WrappedEscenario {
   nombre: string;
-  /** Conversaciones en la ventana del torneo. */
+  /** Conversaciones con ese agente en 2026 (ElevenLabs). */
   practicas: number;
 }
 
@@ -80,45 +84,54 @@ export const wrapped2026 = {
   marca: "Wrapped",
   marcaSub: "Academia de la Excelencia",
   organizacion: "Centro de Negocios · Academia de la Excelencia",
-  titulo: "Torneo de la Excelencia",
+  /** Título de la pieza (portada, pie de las tarjetas, título del documento). */
+  titulo: "Un año con Margarita",
+  /** El torneo es un capítulo del año: se nombra en El camino y en el podio. */
+  torneo: { titulo: "Torneo de la Excelencia", ventana: "19 de agosto – 23 de septiembre" },
   /** Texto que acompaña al enlace al compartir en redes. */
   compartir: {
-    texto: "Así fue el Torneo de la Excelencia 2026 con Margarita, nuestra coach de IA. #AcademiaDeLaExcelencia #CentroDeNegocios",
+    texto: "Así fue 2026 con Margarita, nuestra coach de IA. #AcademiaDeLaExcelencia #CentroDeNegocios",
   },
   coach: {
     nombre: "Margarita",
     rol: "Tu coach de IA",
     intro:
-      "Hola. Soy Margarita, su coach de inteligencia artificial. Acompañé a cada Consultor de Éxito en este camino, y hoy les cuento cómo fue.",
+      "Hola. Soy Margarita, su coach de inteligencia artificial. Acompañé a cada Consultor de Éxito durante todo 2026, y hoy les cuento cómo fue el año.",
   },
 
+  /** El camino del año (fechas reales de la base de datos y del torneo). */
   hitos: [
-    { fecha: "19 de agosto", texto: "Cada equipo eligió a su representante. Empezamos a practicar juntos." },
-    { fecha: "Ronda tras ronda", texto: "Prospección primero. Manejo de Objeciones después." },
-    { fecha: "2 de septiembre", texto: "Campeones de cada división." },
-    { fecha: "9 y 17 de septiembre", texto: "Los campeones de división se enfrentaron para coronar a los campeones de región." },
-    { fecha: "23 de septiembre", texto: "Gran Final. Se decidió todo.", final: true },
+    { fecha: "19 de abril", texto: "Primera práctica con Margarita. Arrancó la plataforma." },
+    { fecha: "22 de junio", texto: "Primeros exámenes finales de Prospección y de Manejo de Objeciones." },
+    { fecha: "Julio y agosto", texto: "Se suman Xela y las sedes de México: Morelia, Tapachula, Mérida, Campeche y Tuxtla." },
+    { fecha: "19 de agosto – 23 de septiembre", texto: "Torneo de la Excelencia: 4,048 prácticas en cinco semanas y el día más intenso del año, el 8 de septiembre." },
+    { fecha: "Diciembre", texto: "873 asesores en la plataforma, 8 sedes, 2 países.", final: true },
   ] as WrappedHito[],
 
-  /** Actividad real con Margarita durante el torneo (ElevenLabs). */
+  /** Actividad real con Margarita en todo 2026 (base de datos de producción). */
   actividad: {
-    practicas: 4048,
-    horas: 182,
-    minutos: 10930,
-    diaPico: { fecha: "8 de septiembre", practicas: 182 },
-    objecionMasPracticada: "Quiero pensarlo",
-    sedes: ["Mérida", "Tuxtla", "División Élite · Guatemala"],
+    practicas: 13110,
+    horas: 446,
+    minutos: 26732,
+    diaPico: { fecha: "8 de septiembre", practicas: 580 },
+    sedes: ["Guatemala · 3 sedes", "México · 5 sedes"],
+    fuente: "base de datos de la plataforma, 19 de abril – 21 de diciembre de 2026",
   },
 
-  /** Escenarios ordenados por número de prácticas. */
+  /**
+   * Escenarios ordenados por conversaciones en 2026 (ElevenLabs, 1 ene – 21 dic,
+   * consulta del 2026-12-21). Nombre del agente en ElevenLabs en el comentario.
+   * Los stands de familia joven (STAND1 + STAND3) van sumados.
+   */
   escenarios: [
-    { nombre: "Llamada en frío con Margarita", practicas: 1171 },
-    { nombre: "Coach de Prospección", practicas: 986 },
-    { nombre: "Margarita, asesora modelo", practicas: 570 },
-    { nombre: "Pareja Rodríguez (Objeciones)", practicas: 367 },
-    { nombre: "Supermercado: Daniela y Álvaro", practicas: 352 },
-    { nombre: "Coach de Objeciones", practicas: 187 },
-    { nombre: "Examen de Objeciones", practicas: 106 },
+    { nombre: "Llamada en frío con Margarita", practicas: 4637 }, // ROLE PLAY CLIENTE NIVEL 1
+    { nombre: "Coach de Prospección", practicas: 3964 }, // Coach de Prospeccion
+    { nombre: "Margarita, asesora modelo", practicas: 2157 }, // Alvaro / Role Play Asesor
+    { nombre: "Supermercado: Daniela y Álvaro", practicas: 1221 }, // N1-PROSPECCION SUPERMERCADO
+    { nombre: "Pareja Rodríguez (Objeciones)", practicas: 940 }, // H003-N2-MARTA-ROLEPLAY-CLIENTE
+    { nombre: "Examen de Objeciones", practicas: 536 }, // H001-ALVARO-EXAMEN-FINAL-OBJECIONES
+    { nombre: "Coach de Objeciones", practicas: 483 }, // H005-N2-ROLEPLAY-ASESOR (ELEVENLABS_AGENT_COACH_NIVEL2)
+    { nombre: "Stand de prospección: familia joven", practicas: 445 }, // STAND1 + STAND3
   ] as WrappedEscenario[],
 
   /**
@@ -231,7 +244,7 @@ export const wrapped2026 = {
   cierre: {
     titulo: "Gracias por dejarme ayudarles a proteger más familias",
     texto:
-      "A todos los que compitieron y no llegaron al podio: el torneo terminó, pero las habilidades que practicamos juntos se quedan con ustedes. Soy su mejor amiga, porque mi objetivo es que practiquemos y mejoremos juntos.",
+      "A todos los que practicaron conmigo este año, en el torneo o fuera de él: 2026 termina, pero las habilidades que practicamos juntos se quedan con ustedes. Soy su mejor amiga, porque mi objetivo es que practiquemos y mejoremos juntos.",
     adelanto:
       "Ya estoy diseñando lo que viene en el Torneo de la Excelencia 2027. No dejen de practicar. La próxima vez, ese podio los está esperando a ustedes.",
     despedida: "¡Felicidades a nuestros campeones!",
