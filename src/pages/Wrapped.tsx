@@ -21,7 +21,8 @@ import type { ShareCardBrand } from "@/lib/wrapped-share-card";
 import { sfx } from "@/lib/wrapped-sfx";
 
 /**
- * /wrapped — "Wrapped" del Torneo de la Excelencia (estilo Spotify Wrapped),
+ * /wrapped — "Wrapped" del año con Margarita (estilo Spotify Wrapped; el Torneo
+ * de la Excelencia es un capítulo del año),
  * con el lenguaje visual de la UI de Margarita: fondo blanco, tokens del tema
  * (primary / turquoise / lime / gold / accent), tarjetas `Card`, orbe real
  * `AICompanionOrb`, burbujas de `LiveTranscript`, `StatCard`, `Progress`,
@@ -326,14 +327,14 @@ function CifrasSlide({ active }: { active: boolean }) {
   return (
     <Slide active={active} label="Cifras" blobs={["bg-turquoise", "bg-lime"]} deco={[{ src: "audifonos", className: "right-4 top-[14%]", size: 92, rotate: -8 }, { src: "grafica", className: "right-8 bottom-[16%]", size: 70, delay: 0.6, rotate: 6 }]} blob={{ className: "-right-16 top-[30%]", color: "#dff3f1", size: 200 }}>
       <motion.div variants={pop} className="self-start -ml-2"><Orb size="sm" energy speaking /></motion.div>
-      <Eyebrow>Durante el torneo, Margarita escuchó…</Eyebrow>
+      <Eyebrow>En 2026, Margarita escuchó…</Eyebrow>
       <TapToReveal active={active} hint="Toca para revelar la cifra">
         {(open) => (
           <div className="flex flex-col gap-4">
             <div className="font-black leading-[.95] tracking-[-0.03em] text-primary" style={{ fontSize: "clamp(68px, 21vw, 100px)" }}>
               <CountUp to={W.actividad.practicas} active={active && open} />
             </div>
-            <div className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(22px, 6.5vw, 30px)" }}>prácticas con consultores</div>
+            <div className="font-black tracking-[-0.01em] text-foreground" style={{ fontSize: "clamp(22px, 6.5vw, 30px)" }}>sesiones de práctica con consultores</div>
             <div className="grid grid-cols-2 gap-3">
               <Card className="rounded-2xl wr-clay">
                 <CardContent className="p-4">
@@ -348,7 +349,7 @@ function CifrasSlide({ active }: { active: boolean }) {
                 <CardContent className="p-4">
                   <StatCard
                     value={<span className="text-accent"><CountUp to={W.actividad.diaPico.practicas} active={active && open} /></span>}
-                    label={`prácticas en un solo día, el ${W.actividad.diaPico.fecha}`}
+                    label={`sesiones en un solo día, el ${W.actividad.diaPico.fecha}`}
                     className="[&>p:first-child]:text-[34px] [&>p:first-child]:md:text-[34px]"
                   />
                 </CardContent>
@@ -361,7 +362,7 @@ function CifrasSlide({ active }: { active: boolean }) {
         {W.actividad.sedes.map((s) => <FeatureBadge key={s} className="px-3 py-1 text-[12px] wr-clay-pill">{s}</FeatureBadge>)}
       </motion.div>
       <PodioMini active={active} />
-      <motion.p variants={rise} className="text-[12px] text-muted-foreground">Fuente: conversaciones con los agentes de Margarita, del 19 de agosto al 23 de septiembre.</motion.p>
+      <motion.p variants={rise} className="text-[12px] text-muted-foreground">Fuente: {W.actividad.fuente}.</motion.p>
     </Slide>
   );
 }
@@ -545,9 +546,7 @@ function EscenariosSlide({ active }: { active: boolean }) {
                 </motion.li>
               ))}
             </ol>
-            <p className="text-[13px] text-muted-foreground">
-              La objeción más practicada: <strong className="text-foreground">“{W.actividad.objecionMasPracticada}”</strong>.
-            </p>
+            <p className="text-[12px] text-muted-foreground">Conversaciones con cada agente de Margarita en 2026, según ElevenLabs.</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -622,7 +621,7 @@ function PodioMini({ active }: { active: boolean }) {
         <CardContent className="p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              <Trophy className="w-4 h-4 text-gold" /> El podio del torneo
+              <Trophy className="w-4 h-4 text-gold" /> El podio del {W.torneo.titulo}
             </div>
             <span className="text-[11px] text-muted-foreground flex items-center gap-1"><Hand className="w-3.5 h-3.5 text-primary" />{aplausos === 0 ? "Toca para aplaudir" : `${aplausos} ${aplausos === 1 ? "aplauso" : "aplausos"}`}</span>
           </div>
@@ -825,10 +824,10 @@ export default function Wrapped() {
     const top = W.escenarios[0];
     const items: ShareItem[] = [
       { label: "Portada", spec: { headline: String(W.anio), sub: W.titulo, lines: [W.coach.intro], icon: "chispas" } },
-      { label: "El camino", spec: { eyebrow: "El camino", headline: "Cinco fechas, un podio", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`), icon: "calendario", lineIcons: W.hitos.map((h) => (h.final ? "trofeo" : "estrella")) } },
-      { label: "Cifras", spec: { eyebrow: "Durante el torneo, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "prácticas con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} prácticas en un solo día, el ${W.actividad.diaPico.fecha}`, ...[...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${PLACE[g.lugar].corto}: ${g.nombre} · ${g.sede.replace("División Élite de ", "")}`)], icon: "audifonos", lineIcons: ["reloj", "fuego", "medalla-1", "medalla-2", "medalla-3"] } },
+      { label: "El camino", spec: { eyebrow: "El camino", headline: "Así fue 2026", lines: W.hitos.map((h) => `${h.fecha}: ${h.texto}`), icon: "calendario", lineIcons: W.hitos.map((h) => (h.final ? "trofeo" : "estrella")) } },
+      { label: "Cifras", spec: { eyebrow: "En 2026, Margarita escuchó", headline: fmt(W.actividad.practicas), sub: "sesiones de práctica con consultores", lines: [`${W.actividad.horas} horas de conversación`, `${W.actividad.diaPico.practicas} sesiones en un solo día, el ${W.actividad.diaPico.fecha}`, ...[...W.ganadores].sort((a, b) => a.lugar - b.lugar).map((g) => `${PLACE[g.lugar].corto}: ${g.nombre} · ${g.sede.replace("División Élite de ", "")}`)], icon: "audifonos", lineIcons: ["reloj", "fuego", "medalla-1", "medalla-2", "medalla-3"] } },
       { label: "El año", spec: { eyebrow: "En todo 2026, con Margarita", headline: fmt(W.anual.minutos), sub: "minutos de práctica en la plataforma", lines: [`${fmt(W.anual.asesores)} asesores en la plataforma · ${fmt(W.anual.sesiones)} sesiones`, ...W.anual.paisesDetalle.map((p) => `${p.nombre}: ${fmt(p.minutos)} min · ${p.sedes} ${p.sedes === 1 ? "sede" : "sedes"}`), `Mes pico: ${W.anual.mesPico.nombre}, ${fmt(W.anual.mesPico.minutos)} min`], icon: "calendario", lineIcons: ["estrella", "globo", "globo", "fuego"] } },
-      { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron", headline: top.nombre, sub: `${fmt(top.practicas)} prácticas`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`), icon: "telefono", lineIcons: ["grafica", "grafica", "grafica", "grafica"] } },
+      { label: "Escenarios", spec: { eyebrow: "Lo que más practicaron en 2026", headline: top.nombre, sub: `${fmt(top.practicas)} conversaciones`, lines: W.escenarios.slice(1, 5).map((e, i) => `${i + 2}. ${e.nombre} · ${fmt(e.practicas)}`), icon: "telefono", lineIcons: ["grafica", "grafica", "grafica", "grafica"] } },
       { label: "Frases", spec: { eyebrow: "Lo que escuchó Margarita", headline: "Frases reales de las prácticas", lines: W.frases.slice(0, 3).map((f) => `“${f.texto}”`), icon: "microfono", lineIcons: W.frases.slice(0, 3).map(() => "globo") } },
     ];
     if (hayMomentos) items.push({ label: "Momentos", spec: { eyebrow: "Momentos", headline: "Lo que vivimos", lines: [`${W.titulo} ${W.anio}`], icon: "corazon" } });
@@ -941,7 +940,7 @@ export default function Wrapped() {
           <section data-slide={next()} className={sec}>
             <Slide active={active === 1} label="El camino" blobs={["bg-accent", "bg-primary"]} deco={[{ src: "calendario", className: "right-4 top-[12%]", size: 96, rotate: 6 }, { src: "fuego", className: "right-8 bottom-[14%]", size: 60, delay: 0.6, rotate: -6 }]} blob={{ className: "-right-16 top-[40%]", color: "#fde3da", size: 180 }}>
               <Eyebrow>El camino</Eyebrow>
-              <H2 text="Cinco fechas, un podio" />
+              <H2 text="Así fue el año" />
               <motion.ol variants={rise} className="relative list-none m-0 pl-[22px] flex flex-col gap-3.5 border-l-2 border-border">
                 <motion.span variants={growY} aria-hidden className="absolute left-[-2px] top-0 bottom-0 w-[2px] origin-top bg-gradient-to-b from-primary via-turquoise to-lime" />
                 {W.hitos.map((h) => (
