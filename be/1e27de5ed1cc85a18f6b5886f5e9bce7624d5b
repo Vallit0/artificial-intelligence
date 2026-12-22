@@ -1,0 +1,22 @@
+src/pages/Wrapped.tsx
+  s_0d7d4efa701b6f::t_3a3a3b81cdd357 24-25,330,337,352,365,549,624,827-828,830,943
+src/data/wrapped2026.ts
+  s_0d7d4efa701b6f::t_3a3a3b81cdd357 8-14,38,87-90,93,99,102,104-108,111,113-118,121-125,127-134,247
+  s_0d7d4efa701b6f::t_f81b787ea357b5 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "be1e27de5ed1cc85a18f6b5886f5e9bce7624d5b",
+  "prompts": {},
+  "sessions": {
+    "s_0d7d4efa701b6f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15ab9f04-f3dc-4b6e-b860-a667212f5c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
